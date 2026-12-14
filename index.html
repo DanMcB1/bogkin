@@ -62,6 +62,26 @@ canvas#view{image-rendering:pixelated;image-rendering:crisp-edges;touch-action:n
 .chip.primary{background:var(--pink);color:#fff;border-color:#6c9c33}
 .chip.danger{background:#fff0f0;border-color:#e57a7a;color:#a02f2f}
 .err{color:#b02a2a;font-weight:800;font-size:13px;min-height:18px}
+#eggHint{position:absolute;left:50%;top:4px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;pointer-events:none;z-index:2;line-height:1}
+#eggHint.show{display:flex}
+#eggHint .bub{background:#fffbe8;border:3px solid #5a4026;border-radius:12px;padding:4px 10px 5px;font-weight:900;font-size:15px;color:#3d3320;box-shadow:0 3px 0 rgba(60,40,20,.35);white-space:nowrap;animation:bob 1s ease-in-out infinite}
+#eggHint .finger{margin-top:2px;line-height:0;animation:bob 1s ease-in-out infinite;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
+#eggHint .dots{display:flex;gap:4px;margin-top:4px;background:rgba(255,251,232,.85);border:2px solid #5a4026;border-radius:9px;padding:2px 5px}
+#eggHint .dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.75);border:1.5px solid #8a6a40;display:block}
+#eggHint .dots i.on{background:#f5a623;border-color:#5a4026}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+#coach{position:fixed;z-index:20;display:none;pointer-events:none}
+#coach .cb{position:relative}
+#coach.show{display:flex}
+#coach .cb{pointer-events:none;background:#fffbe8;border:3px solid #5a4026;border-radius:14px;padding:7px 10px;font-weight:900;font-size:14px;color:#3d3320;box-shadow:0 3px 0 rgba(60,40,20,.35);display:flex;align-items:center;gap:8px;max-width:240px;text-align:left}
+#coach .cb button{pointer-events:auto;border:0;background:#86b93f;color:#fff;border-radius:8px;font:inherit;font-size:12px;padding:3px 7px;cursor:pointer}
+#coach .arrow{position:absolute;top:100%;margin-top:-3px;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:16px solid #5a4026;animation:bobArrow 0.9s ease-in-out infinite}
+@keyframes bobArrow{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.coachTarget{outline:4px solid #ffcf4a;outline-offset:1px;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{outline-color:#ff9a3a}}
+.namerow{display:flex;gap:8px;align-items:stretch}
+.namerow input{flex:1}
+.dice{white-space:nowrap;border:3px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:6px 10px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 3px 0 var(--shadow)}
 #warn{display:none;margin:0 2px 8px;padding:6px 10px;border-radius:10px;background:#fff0c9;border:2px solid #e3b34a;font-size:12px;font-weight:800}
 </style>
 </head>
@@ -74,7 +94,8 @@ canvas#view{image-rendering:pixelated;image-rendering:crisp-edges;touch-action:n
   </header>
   <div id="warn">Heads up: this browser won't let me save. Your pet will only last while this tab stays open.</div>
   <div class="info"><div><span id="pname">Swamp egg</span><span id="pstage">Egg</span></div><div id="page"></div></div>
-  <div class="screen"><canvas id="view" width="160" height="120"></canvas><div id="hud"><span id="hudS"></span><span id="hudT"></span></div></div>
+  <div class="screen"><canvas id="view" width="160" height="120"></canvas><div id="hud"><span id="hudS"></span><span id="hudT"></span></div><div id="eggHint"><div class="bub">Tap the egg!</div><div class="dots" id="eggDots"></div><div class="finger"><svg viewBox="0 0 40 48" width="34" height="40"><path d="M20 44V8M20 44L7 31M20 44L33 31" fill="none" stroke="#5a4026" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 44V8M20 44L7 31M20 44L33 31" fill="none" stroke="#ffcf4a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div></div>
+  <div id="coach"><div class="cb"><span id="coachTxt"></span><button id="coachX" aria-label="Dismiss hint">✕</button></div><div class="arrow"></div></div>
   <div id="say"></div>
   <div class="meters" id="meters"></div>
   <div id="feedrow"><button class="act" id="fMeal"><canvas width="12" height="12"></canvas>Bog stew</button><button class="act" id="fSnack"><canvas width="12" height="12"></canvas>Bug snack</button></div>
@@ -102,7 +123,7 @@ const MIN = 60000, HOUR = 3600000, DAY = 86400000;
 const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
 const STAGES = [
   { id:'egg',   name:'Egg',   from:0 },
-  { id:'baby',  name:'Baby',  from:5*MIN },     // hatches after 5 minutes
+  { id:'baby',  name:'Baby',  from:0 },         // hatches when the player taps the egg open
   { id:'child', name:'Child', from:1*DAY },     // after the first day
   { id:'teen',  name:'Teen',  from:5*DAY },     // day 5 .. about 4 weeks
   { id:'adult', name:'Adult', from:30*DAY },    // day 30 .. 6 months
@@ -115,7 +136,10 @@ const COLORS = [
   { n:'Swamp Teal',b:'#6fc5a1', s:'#469a7c', o:'#1f5546', belly:'#cdf0df' },
   { n:'Fern',      b:'#74c46a', s:'#4a9c4a', o:'#23522a', belly:'#cdf0bb' }
 ];
-const NAMES = ['Bog','Mossy','Pebble','Grub','Newt','Squish','Mudpaw','Toady','Fern','Soggy'];
+const NAMES = ['Bog','Mossy','Pebble','Grub','Newt','Squish','Mudpaw','Toady','Fern','Soggy','Muck','Gumbo','Lilypad','Sludge','Croaky','Warty','Peat','Reed','Tad','Mirella','Bogbean','Swampy'];
+const TAPS_TO_HATCH = 6;
+function cleanName(v){ return String(v || '').replace(/[<>&"'\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12).trim(); }
+function randomName(not){ let n; for (let i = 0; i < 20; i++){ n = NAMES[Math.floor(Math.random() * NAMES.length)]; if (n !== not) break; } return n; }
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const rnd = (a,b) => a + Math.random()*(b-a);
 
@@ -124,7 +148,8 @@ function newPet(now){
   return { v:1, born:now, lastSave:now, stage:'egg', name:'', needsName:false, color:Math.floor(Math.random()*COLORS.length),
     form:null, hunger:80, happy:80, energy:90, clean:100, health:100, sick:false, sleeping:false, nightAwake:0,
     poops:0, pendingPoops:0, poopIn:0, snackLoad:0, careSum:0, careN:0, neglect:0, bday:0, bdayPending:0,
-    meals:0, snacks:0, plays:0, cuddles:0, cleans:0, meds:0, best:0, lastCuddle:0, eggTaps:0 };
+    meals:0, snacks:0, plays:0, cuddles:0, cleans:0, meds:0, best:0, lastCuddle:0, eggTaps:0,
+    hatched:false, hint:0, hintDone:false };
 }
 let S = null;
 let REP = null;              // report collected during catch-up
@@ -139,6 +164,7 @@ function stageIndex(id){ return STAGES.findIndex(s => s.id === id); }
 function isNight(t){ const h = new Date(t).getHours(); return h >= 21 || h < 7; }
 
 function step(s, t, dtm, off){
+  if (!s.hatched){ s.stage = 'egg'; return; }
   const age = t - s.born;
   const st = stageForAge(age).id;
   if (st !== s.stage){
@@ -239,6 +265,12 @@ function sanitize(o){
   out.poops = clamp(Math.floor(out.poops), 0, 4);
   if (out.born > Date.now()) out.born = Date.now();
   if (out.lastSave < out.born) out.lastSave = out.born;
+  // saves from before tap-to-hatch: a pet past the egg stage has hatched; an egg still needs taps
+  if (typeof o.hatched !== 'boolean') out.hatched = (o.stage !== 'egg') || !!o.name;
+  if (out.hatched && out.stage === 'egg') out.stage = 'baby';
+  if (!out.hatched){ out.stage = 'egg'; out.needsName = false; }
+  if (typeof o.hintDone !== 'boolean') out.hintDone = out.hatched && !!out.name;
+  out.eggTaps = clamp(Math.floor(out.eggTaps), 0, 5);
   return out;
 }
 function load(){
@@ -327,6 +359,8 @@ const sfx = {
   grow(){ seq([440, 554, 659, 880, 1109], 'triangle', 0.1, 0.12); },
   birthday(){ seq([523, 523, 587, 523, 698, 659, 523, 523, 587, 523, 784, 698], 'triangle', 0.09, 0.2); },
   tap(){ tone(180, 0.06, 'square', 0.05); },
+  crack(n){ tone(260 + n * 70, 0.05, 'square', 0.06); tone(520 + n * 110, 0.07, 'triangle', 0.05, 0.03); },
+  pop(){ tone(160, 0.12, 'sawtooth', 0.07, 0, 500); tone(900, 0.08, 'square', 0.04, 0.05); seq([659, 784, 988, 1319, 1568], 'triangle', 0.1, 0.09); },
   burp(){ tone(150, 0.18, 'sawtooth', 0.07, 0, -60); tone(110, 0.22, 'sawtooth', 0.06, 0.16, -40); }
 };
 
@@ -663,9 +697,31 @@ function drawEgg(cx, floorY, t, P){
   for (let i = 0; i < 7; i++) R(cx + 4 + i, cy + 3 + Math.round(Math.sin(i * 0.9 + t * 5) * (1 + prog * 2)) + (wig > 1 ? 1 : 0), 1, 2, c.s);
   R(cx - 8, cy - 8, 3, 2, '#ffffff'); R(cx - 9, cy - 6, 1, 2, '#ffffff');
   [[7,-6],[9,4],[-8,6],[3,-9]].forEach(([dx,dy]) => R(cx + dx, cy + dy, 2, 2, '#a8d488'));
-  if (prog > 0.55){ B(cx - 6, cy - 12, ['..o..','.o...','o.o..','..oo.'], { o:'#3f6a30' }); }
-  if (prog > 0.8){ B(cx + 4, cy - 13, ['o.o.','.oo.','..o.','.o..'], { o:'#3f6a30' }); }
+  const taps = clamp(P.eggTaps || 0, 0, 5), K = '#3f6a30';
+  const cracks = [
+    [[-1,-13],[-2,-12],[-1,-11],[-2,-10],[-1,-9]],
+    [[11,-6],[10,-5],[9,-5],[9,-4],[8,-3],[8,-2]],
+    [[-11,-4],[-10,-3],[-10,-2],[-9,-1],[-9,0],[-8,1]],
+    [[2,11],[2,10],[3,9],[2,8],[3,7],[3,6]],
+    [[-8,8],[-7,7],[-7,6],[-6,5],[-6,4],[7,-11],[6,-10],[6,-9],[5,-8],[4,-8]]
+  ];
+  for (let i = 0; i < taps; i++){
+    cracks[i].forEach(([dx, dy]) => { R(cx + dx + 1, cy + dy, 1, 1, '#e8f8d0'); R(cx + dx, cy + dy, 1, 1, '#2f5224'); });
+  }
+  if (taps >= 5){ for (let dx = -12; dx <= 12; dx++) R(cx + dx, cy - 1 + (Math.floor(dx / 2) % 2 ? 1 : 0), 1, 1, dx % 2 ? '#2f5224' : '#3f6a30'); }
+  if (P.eggFlash){ R(cx - 9, cy - 9, 3, 2, '#ffffff'); }
   R(cx - 33, floorY - 14, 1, 12, '#4f7a2e'); R(cx + 33, floorY - 12, 1, 10, '#4f7a2e');
+}
+
+function drawShellBurst(t0){
+  // broken egg shell halves flying apart after hatching
+  const k = clamp(t0 / 900, 0, 1), dx = Math.round(6 + k * 26), dy = Math.round(Math.sin(k * Math.PI) * 10 + k * 6);
+  if (k >= 1) return;
+  const L = ['...oooo...', '..oooooo..', '.ooo.oooo.', 'oooo.ooooo', 'ooooo.oooo', 'oooooo.ooo', '.oooooooo.', '..oooooo..'];
+  const Rr = L.map(r => r.split('').reverse().join(''));
+  B(PET_X - 17 - dx, FLOOR - 17 + dy, ['...kkkkkk...', '..kkooookk..', '.kkooooookk.', 'kkoookooookk', 'kooookoooook', 'koooookooook', 'kooooookoook', 'kkooooooookk', '.kkooooookk.', '..kkkkkkkk..'], { o:'#d8f0c0', k:'#4f7a3a' });
+  B(PET_X + 7 + dx, FLOOR - 19 + dy - 2, ['...kkkkkk...', '..kkooookk..', '.kkooooookk.', 'kkooookoookk', 'koooookooook', 'kooookoooook', 'koookooooook', 'kkooooooookk', '.kkooooookk.', '..kkkkkkkk..'], { o:'#c4e6a8', k:'#4f7a3a' });
+  if (k < 0.35){ g.fillStyle = 'rgba(255,255,230,' + (1 - k / 0.35).toFixed(2) + ')'; g.beginPath(); g.arc(PET_X, FLOOR - 16, 10 + k * 60, 0, Math.PI * 2); g.fill(); }
 }
 
 /* ---- particles / effects ---- */
@@ -716,7 +772,7 @@ function statusLine(){
   if (Date.now() < toastUntil) return toastMsg;
   const s = S, n = petName();
   if (game) return 'Drag (or use the arrow keys) to catch fireflies. Golden ones are worth 3. Dodge the falling acorns!';
-  if (s.stage === 'egg'){ const left = s.born + 5*MIN - Date.now(); return 'Something is wiggling inside the swamp egg… it should hatch in about ' + fmtDur(left) + '. You can tap it!'; }
+  if (s.stage === 'egg'){ return s.eggTaps ? 'Crack! Keep tapping the egg…' : 'Something is wiggling inside the swamp egg. Tap it to hatch!'; }
   const night = isNight(Date.now());
   switch (moodOf(s)){
     case 'sleep': return 'Zzz… ' + n + ' is sleeping.' + (isNight(Date.now()) ? " It'll wake up around 7 AM." : '') + ' Tap "Wake up" to wake early.';
@@ -739,8 +795,9 @@ function updateUI(){
   $('pstage').textContent = stageLbl;
   const next = STAGES[stageIndex(S.stage) + 1];
   const days = Math.floor(age / DAY);
-  $('page').innerHTML = (S.stage === 'egg' ? 'Egg · ' : '') + fmtAge(age) + '<br>' + (next ? next.name + ' in ' + fmtDur(S.born + next.from - now) : 'Wise and wonderful');
+  $('page').innerHTML = S.stage === 'egg' ? 'Egg<br>Tap to hatch!' : fmtAge(age) + '<br>' + (next ? next.name + ' in ' + fmtDur(S.born + next.from - now) : 'Wise and wonderful');
   $('say').textContent = statusLine();
+  updateEggHint();
   for (const m of METERS){ const v = S[m.k]; const el = $('m_' + m.k); el.querySelector('i').style.width = Math.round(v) + '%'; el.classList.toggle('low', v < 25 && S.stage !== 'egg'); }
   const egg = S.stage === 'egg', slp = S.sleeping;
   $('aFeed').disabled = egg || slp; $('aPlay').disabled = egg || slp || !!game; $('aClean').disabled = egg;
@@ -772,16 +829,36 @@ function showModal(title, bodyHtml, buttons, onShow, opts){
 function closeModal(){
   modalOpen = false; $('veil').classList.remove('show');
   if (modalQueue.length){ const q = modalQueue.shift(); setTimeout(() => showModal(q[0], q[1], q[2], q[3]), 150); }
+  else if (S && S.name && !S.hintDone && S.hint && !$('coach').classList.contains('show')) setTimeout(showCoach, 300);
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[ch])); }
 
 let askingName = false;
-function askName(){
-  if (askingName) return; askingName = true;
-  const def = NAMES[Math.floor(Math.random() * NAMES.length)];
-  showModal('It hatched!', '<p>A baby Bogkin squelches out of the swamp egg and looks right at you. What will you name it?</p>' + '<input type="text" id="nameIn" maxlength="14" value="' + def + '" autocomplete="off">', [
-    { label:'Welcome home', cls:'primary', cb: m => { const v = m.querySelector('#nameIn').value.trim().replace(/[<>&"]/g, '') || def; askingName = false; S.name = v.slice(0, 14); S.needsName = false; save(); updateUI(); say('Hi ' + S.name + '! ❤', 5000); sfx.happy(); } }
-  ], m => { const i = m.querySelector('#nameIn'); setTimeout(() => { i.focus(); i.select(); }, 50); });
+function askName(rename){
+  if (askingName) return;
+  if (modalOpen){ modalQueue = modalQueue.filter(q => q[0] !== 'Your Bogkin hatched!' && !rename); setTimeout(() => askName(rename), 250); askingName = true; return; }
+  askingName = true;
+  const def = rename && S.name ? S.name : randomName();
+  const title = rename ? 'Rename your Bogkin' : 'Your Bogkin hatched!';
+  const body = (rename ? '' : '<p>A baby Bogkin popped out of the swamp egg! What will you name it?</p>') +
+    '<div class="namerow"><input type="text" id="nameIn" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Pet name"><button type="button" class="dice" id="nameDice" title="Random name">🎲 Random</button></div>' +
+    (rename ? '' : '<p style="font-size:12px;opacity:.75">Up to 12 letters. You can rename it later from Menu.</p>');
+  const finish = m => {
+    const v = cleanName(m.querySelector('#nameIn').value) || randomName();
+    askingName = false; S.name = v; S.needsName = false; save(); updateUI();
+    say((rename ? 'Now I\'m ' : 'Hi! I\'m ') + S.name + '! ❤', 5000); sfx.happy(); spawn('heart', PET_X, 80, 6);
+    if (!rename && !S.hintDone){ S.hint = 1; save(); setTimeout(showCoach, 500); }
+  };
+  showModal(title, body, [
+    { label: rename ? 'Save name' : 'That\'s the name!', cls:'primary', cb: m => { finish(m); } }
+  ], m => {
+    m.querySelector('h2').textContent = title;
+    if (!rename){ const p = m.querySelector('.mbody p'); if (p) p.textContent = 'A baby Bogkin popped out of the swamp egg! What will you name it?'; }
+    const i = m.querySelector('#nameIn'); i.value = def; i.maxLength = 12;
+    m.querySelector('#nameDice').onclick = () => { i.value = randomName(i.value); sfx.click(); i.focus(); };
+    i.addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); finish(m); closeModal(); } });
+    setTimeout(() => { i.focus(); i.select(); }, 60);
+  });
 }
 
 function handleReport(rep, wasStage){
@@ -857,10 +934,14 @@ const A = {
     anim = { k:'joy', until:now + 1400 }; sfx.cuddle(); spawn('heart', PET_X, 84, fresh ? 6 : 2); say(fresh ? 'Aww! ' + petName() + ' loves cuddles.' : petName() + ' is all cuddled out for a second.');
   }
 };
-$('aFeed').onclick = () => { sfx.click(); $('feedrow').classList.toggle('show'); };
-$('fMeal').onclick = () => act(A.meal); $('fSnack').onclick = () => act(A.snack);
+$('aFeed').onclick = () => { sfx.click(); $('feedrow').classList.toggle('show');
+  if (coachStep === 1 && !S.hintDone && $('feedrow').classList.contains('show')){ $('coachTxt').textContent = 'Now pick Bog stew!'; document.querySelectorAll('.coachTarget').forEach(e => e.classList.remove('coachTarget')); $('fMeal').classList.add('coachTarget'); placeCoach($('fMeal')); }
+  else if (coachStep === 1 && !S.hintDone) showCoach(); };
+$('fMeal').onclick = () => { act(A.meal); coachAdvance('feed'); }; $('fSnack').onclick = () => { act(A.snack); coachAdvance('feed'); };
 $('aClean').onclick = () => act(A.clean); $('aLight').onclick = () => act(A.lights);
-$('aMed').onclick = () => act(A.med); $('aPet').onclick = () => act(A.cuddle);
+$('aMed').onclick = () => act(A.med); $('aPet').onclick = () => { const before = S && S.cuddles; act(A.cuddle); if (S && S.cuddles !== before) coachAdvance('cuddle'); };
+$('coachX').onclick = () => { sfx.click(); endCoach(); };
+window.addEventListener('resize', () => { if (coachStep && $('coach').classList.contains('show')) setTimeout(() => { const t = document.querySelector('.coachTarget'); if (t) placeCoach(t); }, 50); });
 $('aPlay').onclick = () => { if (!S || modalOpen) return; catchUp();
   if (S.sleeping) return say(petName() + ' is asleep.');
   if (S.sick) return say(petName() + ' is too sick to play. Try medicine first.');
@@ -924,23 +1005,50 @@ function setKey(e, down){
 window.addEventListener('keydown', e => setKey(e, true)); window.addEventListener('keyup', e => setKey(e, false));
 
 /* ---- tapping the screen ---- */
-let eggWiggleUntil = 0;
+let eggWiggleUntil = 0, eggFlashUntil = 0, hatchBurstAt = 0, hatchNameTimer = 0;
+function tapEgg(){
+  const now = Date.now();
+  if (S.hatched) return;
+  eggWiggleUntil = now + 550; eggFlashUntil = now + 160;
+  S.eggTaps = (S.eggTaps || 0) + 1;
+  spawn('bub', PET_X + rnd(-14, 14), FLOOR - 4, 3, { c:'#a8825a', vy:-14 });
+  if (S.eggTaps >= TAPS_TO_HATCH){ hatchEgg(); return; }
+  sfx.crack(S.eggTaps);
+  spawn('star', PET_X + rnd(-16, 16), FLOOR - rnd(18, 30), 1, { max: 0.6 });
+  say(S.eggTaps >= 4 ? 'It\'s cracking! Almost there!' : 'Crack! Keep tapping!', 1500);
+  save(); updateUI();
+}
+function hatchEgg(){
+  const now = Date.now();
+  S.hatched = true; S.born = now; S.lastSave = now; S.stage = 'baby'; S.needsName = true; S.eggTaps = 0;
+  S.hunger = 70; S.happy = 85; S.energy = 80; S.clean = 100;
+  hatchBurstAt = now;
+  sfx.pop();
+  spawn('conf', 0, 0, 40);
+  spawn('spark', PET_X, 84, 26, { vy:-26 });
+  spawn('star', PET_X, 76, 12);
+  spawn('bub', PET_X, FLOOR - 2, 18, { c:'#8a6238', vy:-30 });
+  spawn('heart', PET_X, 76, 4);
+  anim = { k:'joy', until:now + 1800 };
+  say('Pop! A baby Bogkin hatched!', 4000);
+  save(); updateUI();
+  updateEggHint();
+  clearTimeout(hatchNameTimer);
+  hatchNameTimer = setTimeout(() => { if (S.needsName && !S.name) askName(); }, 1300);
+}
 function logical(e){ const r = view.getBoundingClientRect(); return { x:(e.clientX - r.left) / r.width * W, y:(e.clientY - r.top) / r.height * H }; }
 function onPointer(e){
   if (!S || modalOpen) return;
   const p = logical(e);
   if (game){ game.tx = p.x; return; }
-  if (S.stage === 'egg'){
-    if (Math.abs(p.x - PET_X) < 22 && p.y > 50){ eggWiggleUntil = Date.now() + 700; sfx.tap(); S.eggTaps++; say('Tap tap… it wiggles back!', 2000); }
-    return;
-  }
+  if (S.stage === 'egg'){ tapEgg(); return; }
   const spots = [[30,108],[128,108],[22,98],[136,97]];
   for (let i = 0; i < S.poops; i++){
     if (Math.hypot(p.x - spots[i][0], p.y - spots[i][1]) < 9){ act(() => { S.poops--; S.clean = Math.min(100, S.clean + 12); sfx.clean(); spawn('bub', spots[i][0], spots[i][1], 6); say('Scooped!'); }); return; }
   }
   const z = SZ[S.stage];
   if (Math.abs(p.x - PET_X) < z.rx + 6 && p.y > FLOOR - z.ry * 2 - 12 && p.y < FLOOR + 6){
-    if (S.sleeping) say(petName() + ' mumbles in its sleep…'); else act(A.cuddle);
+    if (S.sleeping) say(petName() + ' mumbles in its sleep…'); else { act(A.cuddle); coachAdvance('cuddle'); }
   }
 }
 view.addEventListener('pointerdown', e => { onPointer(e); });
@@ -976,11 +1084,12 @@ function openReset(){
 }
 function openAbout(){
   const q = S.careN > 0 ? Math.round(S.careSum / S.careN * 100) : 0;
-  showModal('How Bogkin works', '<ul><li><b>Real time:</b> your pet ages in real time, even when the page is closed. Egg → Baby (5 min) → Child (day 1) → Teen (day 5) → Adult (day 30) → Elder (6 months).</li><li><b>Care counts:</b> how well you look after it through its young days decides which grown-up Bogkin it turns into (Mossy, Firefly or Muddy). Right now: ' + q + '% care.</li><li><b>Away is okay:</b> while you are gone it gets hungry, messy and a bit sad, but slower than usual and it never gets worse than "needs a hug". It cannot die or run away.</li><li><b>Night:</b> it sleeps from 9 PM to 7 AM your local time.</li><li><b>Birthday:</b> every year on its birthday there is a party.</li><li><b>Saved only on this device</b> and this browser. Use Back up to carry it over.</li></ul><p>Colour: ' + COLORS[S.color].n + ' · Meals ' + S.meals + ' · Snacks ' + S.snacks + ' · Cuddles ' + S.cuddles + ' · Games ' + S.plays + '</p>', [{ label:'Got it', cls:'primary' }]);
+  showModal('How Bogkin works', '<ul><li><b>Real time:</b> your pet ages in real time, even when the page is closed. Egg → Baby (tap to hatch) → Child (day 1) → Teen (day 5) → Adult (day 30) → Elder (6 months).</li><li><b>Care counts:</b> how well you look after it through its young days decides which grown-up Bogkin it turns into (Mossy, Firefly or Muddy). Right now: ' + q + '% care.</li><li><b>Away is okay:</b> while you are gone it gets hungry, messy and a bit sad, but slower than usual and it never gets worse than "needs a hug". It cannot die or run away.</li><li><b>Night:</b> it sleeps from 9 PM to 7 AM your local time.</li><li><b>Birthday:</b> every year on its birthday there is a party.</li><li><b>Saved only on this device</b> and this browser. Use Back up to carry it over.</li></ul><p>Colour: ' + COLORS[S.color].n + ' · Meals ' + S.meals + ' · Snacks ' + S.snacks + ' · Cuddles ' + S.cuddles + ' · Games ' + S.plays + '</p>', [{ label:'Got it', cls:'primary' }]);
 }
 $('bMenu').onclick = () => {
   if (modalOpen) return; sfx.click();
   showModal('Menu', '<p>' + (S.stage === 'egg' ? 'Your egg is warm and wiggly.' : esc(S.name) + ' is ' + fmtAge(Date.now() - S.born).replace(' old','') + ' old.') + '</p>', [
+    ...(S.stage !== 'egg' ? [{ label:'Rename', cb: () => { setTimeout(() => askName(true), 200); } }] : []),
     { label:'How it works', cb: () => { setTimeout(openAbout, 200); } },
     { label:'Back up (export)', cb: () => { setTimeout(openExport, 200); } },
     { label:'Restore (import)', cb: () => { setTimeout(openImport, 200); } },
@@ -988,6 +1097,70 @@ $('bMenu').onclick = () => {
     { label:'Close', cls:'primary' }
   ]);
 };
+
+
+/* ---- onboarding: egg hint, nameplate, coach hints ---- */
+function updateEggHint(){
+  const el = $('eggHint'); if (!el) return;
+  const on = !!S && S.stage === 'egg' && !S.hatched;
+  el.classList.toggle('show', on);
+  if (!on) return;
+  const dots = $('eggDots'), n = S.eggTaps || 0;
+  if (dots.childElementCount !== TAPS_TO_HATCH - 1){ dots.innerHTML = ''; for (let i = 0; i < TAPS_TO_HATCH - 1; i++) dots.appendChild(document.createElement('i')); }
+  [...dots.children].forEach((d, i) => d.classList.toggle('on', i < n));
+  el.querySelector('.bub').textContent = n === 0 ? 'Tap the egg!' : n >= 4 ? 'Almost! Keep tapping!' : 'Keep tapping!';
+}
+let plateRect = null;
+function drawNameplate(info){
+  plateRect = null;
+  if (!info || game) return;
+  const label = String(S.name).slice(0, 12);
+  g.font = 'bold 8px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const tw = Math.ceil(g.measureText(label).width);
+  const w = Math.max(18, tw + 8), h = 11;
+  const top = info.cy - info.ry - (S.stage === 'baby' ? 5 : 7);
+  let x = Math.round(clamp(info.cx, w / 2 + 1, W - w / 2 - 1));
+  let y = Math.round(top - h / 2 - 3);
+  if (y < h / 2 + 1) y = h / 2 + 1;
+  const night = S.sleeping;
+  g.fillStyle = 'rgba(40,28,14,0.35)'; g.fillRect(x - w / 2 + 1, y - h / 2 + 1, w, h);
+  g.fillStyle = night ? '#f3e3b8' : '#fff4d2'; g.fillRect(x - w / 2, y - h / 2, w, h);
+  g.strokeStyle = '#6a4a28'; g.lineWidth = 1; g.strokeRect(x - w / 2 + 0.5, y - h / 2 + 0.5, w - 1, h - 1);
+  g.fillStyle = '#3a2a18'; g.fillText(label, x, y + 0.5);
+  plateRect = { x: x - w / 2, y: y - h / 2, w, h };
+}
+let coachStep = 0;
+function showCoach(){
+  if (!S || S.hintDone || !S.name || S.stage === 'egg') return;
+  const c = $('coach');
+  const step = S.hint >= 2 ? 2 : 1;
+  coachStep = step;
+  const target = $(step === 1 ? 'aFeed' : 'aPet');
+  $('coachTxt').textContent = step === 1 ? 'Tap Feed to give ' + S.name + ' some bog stew!' : 'Nice! Now tap Cuddle (or tap your Bogkin)!';
+  document.querySelectorAll('.coachTarget').forEach(e => e.classList.remove('coachTarget'));
+  target.classList.add('coachTarget');
+  c.classList.add('show');
+  placeCoach(target);
+}
+function placeCoach(target){
+  const c = $('coach');
+  const r = target.getBoundingClientRect();
+  const left = Math.round(clamp(r.left + r.width / 2 - c.offsetWidth / 2, 6, window.innerWidth - c.offsetWidth - 6));
+  c.style.left = left + 'px';
+  c.querySelector('.arrow').style.left = Math.round(r.left + r.width / 2 - left - 13) + 'px';
+  c.style.top = Math.max(4, Math.round(r.top - c.offsetHeight - 2)) + 'px';
+}
+function endCoach(){
+  if (!S) return;
+  S.hintDone = true; S.hint = 0; save();
+  $('coach').classList.remove('show');
+  document.querySelectorAll('.coachTarget').forEach(e => e.classList.remove('coachTarget'));
+}
+function coachAdvance(which){
+  if (!S || S.hintDone || !coachStep) return;
+  if (which === 'feed' && coachStep === 1){ S.hint = 2; save(); setTimeout(showCoach, 2600); }
+  else if (which === 'cuddle' && coachStep === 2){ endCoach(); say('You\'re a natural! ' + S.name + ' is happy to have you. \u2764', 4000); }
+}
 
 /* ============================ render loop ============================ */
 let lastFrame = performance.now();
@@ -1011,7 +1184,7 @@ function frame(ts){
     const mood = moodOf(S);
     if (anim && nowMs > anim.until) anim = null;
     const P = { stage:S.stage, form:S.form, color:S.color, sleeping:S.sleeping, sick:S.sick, mood, blink: (t % 4.2) < 0.14,
-      eggProg: S.stage === 'egg' ? clamp((nowMs - S.born) / (5*MIN), 0, 1) : 0, eggWiggle: nowMs < eggWiggleUntil,
+      eggProg: 0, eggTaps: S.eggTaps || 0, eggFlash: nowMs < eggFlashUntil, eggWiggle: nowMs < eggWiggleUntil,
       mud: (S.poops >= 1 || S.clean < 35) && S.stage !== 'egg', bdayHat: S.bday > 0 && (nowMs - S.born) % (365*DAY) < DAY && (nowMs - S.born) >= 365*DAY, joy:false, eat:false, oy:0, ox:0, wave: mood === 'happy' && !S.sleeping };
     if (anim){
       if (anim.k === 'joy'){ P.joy = true; P.oy = -Math.abs(Math.sin(t * 9)) * 7; P.wave = true; }
@@ -1036,6 +1209,8 @@ function frame(ts){
     if (game) drawGameItems();
     if (S.sleeping || dark){ g.fillStyle = S.sleeping ? 'rgba(8,22,34,0.5)' : 'rgba(8,22,34,0)'; g.fillRect(0, 0, W, H); }
     updateParts(dt); drawParts();
+    if (hatchBurstAt && nowMs - hatchBurstAt < 900) drawShellBurst(nowMs - hatchBurstAt);
+    if (S.stage !== 'egg' && S.name) drawNameplate(info, nowMs);
     if (S.sleeping) B(110, 18, ['..oo..', '.o..o.', 'o....o', 'o....o'].slice(0,0), {});
     vctx.imageSmoothingEnabled = false; vctx.drawImage(off, 0, 0, view.width, view.height);
   }
@@ -1051,6 +1226,8 @@ function boot(){
   else { S = newPet(Date.now()); }
   save(); updateUI();
   if (!S.name && S.stage !== 'egg' && S.needsName) askName();
+  else if (S.name && !S.hintDone && S.hint) setTimeout(showCoach, 600);
+  updateEggHint();
   setInterval(tick, 1000);
   setInterval(save, 10000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tick(); else { catchUp(); save(); } });
@@ -1066,10 +1243,10 @@ if (DEBUG){
   $('dbgBtns').innerHTML = defs.map((d,i) => '<button data-i="' + i + '">' + d[0] + '</button>').join('') + '<button id="dbgFill">Fill meters</button><button id="dbgHatch">Hatch now</button><button id="dbgSick">Make sick</button><button id="dbgHungry">Make hungry</button>';
   $('dbgBtns').onclick = e => { const i = e.target.dataset && e.target.dataset.i; if (i !== undefined) skip(defs[i][1]); };
   $('dbgFill').onclick = () => { ['hunger','happy','energy','clean','health'].forEach(k => S[k] = 100); S.sick = false; S.poops = 0; save(); updateUI(); };
-  $('dbgHatch').onclick = () => { if (S.stage === 'egg') skip(5*MIN + 1000); };
+  $('dbgHatch').onclick = () => { if (S.stage === 'egg'){ S.eggTaps = TAPS_TO_HATCH - 1; hatchEgg(); } };
   $('dbgSick').onclick = () => { S.sick = true; save(); updateUI(); };
   $('dbgHungry').onclick = () => { S.hunger = 10; save(); updateUI(); };
-  window.__pet = { get state(){ return S; }, doAction(n){ catchUp(); A[n](); save(); updateUI(); }, skip, A, act, save, catchUp, exportCode, parseCode, openExport, openImport, closeModal, setName(n){ S.name = n; S.needsName = false; save(); updateUI(); }, tick, get game(){ return game; }, startGame, endGame, spawn };
+  window.__pet = { get state(){ return S; }, doAction(n){ catchUp(); A[n](); save(); updateUI(); }, skip, A, act, save, catchUp, exportCode, parseCode, openExport, openImport, closeModal, setName(n){ S.name = n; S.needsName = false; save(); updateUI(); }, tick, get game(){ return game; }, plate(){ return plateRect; }, hatch(){ if (S.stage === 'egg'){ S.eggTaps = TAPS_TO_HATCH - 1; hatchEgg(); } }, startGame, endGame, spawn };
 }
 boot();
 })();
