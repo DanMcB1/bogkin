@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bogkin — a swamp pet that keeps growing while you're away</title>
+<meta name="theme-color" content="#d8e8b0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%237fc24a' d='M5 2h6v1h2v8h-1v2h-2v1H6v-1H4v-2H3V3h2z'/%3E%3Cpath fill='%23fff' d='M5 6h2v2H5zM9 6h2v2H9z'/%3E%3Cpath fill='%232c6a2c' d='M6 10h4v1H6z'/%3E%3C/svg%3E">
+<meta name="description" content="Hatch a little Bogkin and raise it over days, months and years. It saves on your device and keeps living while the tab is closed.">
+<style>
+:root{--ink:#3d3320;--card:#fbf6e6;--pink:#86b93f;--pink2:#c3dc8c;--line:#b2c97a;--shadow:#78943f;--accent:#4f7d2b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:ui-rounded,"Nunito","Trebuchet MS",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+ background:#dcebc0 radial-gradient(circle at 20px 20px,#cbe0a6 4px,transparent 5px) 0 0/40px 40px;
+ display:flex;justify-content:center;padding:10px 10px calc(14px + env(safe-area-inset-bottom));user-select:none;-webkit-user-select:none}
+#app{width:100%;max-width:480px}
+.shell{background:var(--card);border:4px solid var(--line);border-radius:28px;box-shadow:0 6px 0 var(--shadow),0 14px 24px rgba(50,70,20,.22);padding:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
+.brand{font-weight:900;font-size:18px;letter-spacing:.3px;color:var(--accent)}
+.brand small{display:block;font-weight:700;font-size:11px;color:#8a8a5a;letter-spacing:0}
+.hbtns{display:flex;gap:6px}
+.chip{white-space:nowrap;border:3px solid var(--line);background:#fff;color:var(--ink);border-radius:14px;padding:6px 10px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 3px 0 var(--shadow)}
+.chip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+.info{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin:0 4px 8px}
+#pname{font-weight:900;font-size:20px;line-height:1}
+#pstage{font-size:12px;font-weight:800;color:#fff;background:#6f9a35;border-radius:10px;padding:2px 8px;margin-left:6px;vertical-align:3px}
+#page{font-size:13px;font-weight:700;color:#7a7a4e;text-align:right;line-height:1.25}
+.screen{width:fit-content;max-width:100%;margin:0 auto;position:relative;border:4px solid #5a4026;border-radius:18px;background:#5a4026;padding:0;overflow:hidden;line-height:0;display:flex;justify-content:center}
+canvas#view{image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;display:block}
+#hud{position:absolute;left:8px;right:8px;top:6px;display:none;justify-content:space-between;font-weight:900;color:#fff;text-shadow:0 2px 0 #3a2a16,0 0 6px #3a2a16;font-size:16px;line-height:1.2;pointer-events:none}
+#say{min-height:42px;margin:10px 2px 8px;padding:8px 12px;border-radius:14px;background:#fff;border:3px dashed var(--pink2);font-weight:800;font-size:14px;line-height:1.3;display:flex;align-items:center}
+.meters{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 2px 10px}
+.m{text-align:center;font-size:11px;font-weight:900;letter-spacing:.2px}
+.bar{height:12px;margin-top:3px;border:2px solid var(--ink);border-radius:6px;background:#e9e6cf;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;width:50%;transition:width .5s}
+.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 8px,rgba(255,255,255,.55) 8px 10px);pointer-events:none}
+.m.low .bar{animation:blink 1s steps(2) infinite}
+@media (max-width:420px){.brand small{display:none}.chip{padding:6px 9px}}
+@keyframes blink{50%{opacity:.45}}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.act{border:3px solid var(--line);background:#fff;color:var(--ink);border-radius:16px;padding:8px 4px 7px;font:inherit;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 0 var(--shadow);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:68px}
+.act:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shadow)}
+.act[disabled]{opacity:.45;cursor:not-allowed;box-shadow:0 2px 0 var(--shadow)}
+.act canvas{width:36px;height:36px;image-rendering:pixelated}
+#feedrow{display:none;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+#feedrow.show{display:grid}
+.foot{margin:10px 4px 0;text-align:center;font-size:11px;color:#8a8a5a;font-weight:700;line-height:1.4}
+#dbg{display:none;margin-top:10px;padding:8px;border:3px dashed #5a4026;border-radius:14px;background:#fff;font-size:12px}
+#dbg b{display:block;margin-bottom:4px}
+#dbg button{margin:2px;padding:5px 8px;border:2px solid var(--ink);border-radius:8px;background:#ffe9a8;font-weight:800;cursor:pointer}
+.veil{position:fixed;inset:0;background:rgba(40,50,25,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.veil.show{display:flex}
+.modal{width:100%;max-width:420px;max-height:92vh;overflow:auto;background:var(--card);border:4px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 6px 0 var(--shadow);user-select:text;-webkit-user-select:text}
+.modal h2{margin:0 0 8px;font-size:20px;color:var(--accent)}
+.modal p{margin:6px 0;font-size:14px;line-height:1.45;font-weight:600}
+.modal ul{margin:6px 0 6px 18px;padding:0;font-size:14px;line-height:1.45;font-weight:600}
+.modal textarea,.modal input[type=text]{width:100%;border:3px solid var(--line);border-radius:12px;padding:8px;font:inherit;font-size:13px;color:var(--ink);background:#fff;user-select:text;-webkit-user-select:text}
+.modal textarea{height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;word-break:break-all}
+.mrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.mrow .chip{flex:1;min-width:110px;padding:10px}
+.chip.primary{background:var(--pink);color:#fff;border-color:#6c9c33}
+.chip.danger{background:#fff0f0;border-color:#e57a7a;color:#a02f2f}
+.err{color:#b02a2a;font-weight:800;font-size:13px;min-height:18px}
+#warn{display:none;margin:0 2px 8px;padding:6px 10px;border-radius:10px;background:#fff0c9;border:2px solid #e3b34a;font-size:12px;font-weight:800}
+</style>
+</head>
+<body>
+<div id="app">
+ <div class="shell">
+  <header>
+   <div class="brand">Bogkin<small>a swamp pet that grows in real time</small></div>
+   <div class="hbtns"><button class="chip" id="bSound" aria-label="Toggle sound">Sound: on</button><button class="chip" id="bMenu">Menu</button></div>
+  </header>
+  <div id="warn">Heads up: this browser won't let me save. Your pet will only last while this tab stays open.</div>
+  <div class="info"><div><span id="pname">Swamp egg</span><span id="pstage">Egg</span></div><div id="page"></div></div>
+  <div class="screen"><canvas id="view" width="160" height="120"></canvas><div id="hud"><span id="hudS"></span><span id="hudT"></span></div></div>
+  <div id="say"></div>
+  <div class="meters" id="meters"></div>
+  <div id="feedrow"><button class="act" id="fMeal"><canvas width="12" height="12"></canvas>Bog stew</button><button class="act" id="fSnack"><canvas width="12" height="12"></canvas>Bug snack</button></div>
+  <div class="acts">
+   <button class="act" id="aFeed"><canvas width="12" height="12"></canvas>Feed</button>
+   <button class="act" id="aPlay"><canvas width="12" height="12"></canvas>Play</button>
+   <button class="act" id="aClean"><canvas width="12" height="12"></canvas>Mud bath</button>
+   <button class="act" id="aLight"><canvas width="12" height="12"></canvas><span id="lightLbl">Lights off</span></button>
+   <button class="act" id="aMed"><canvas width="12" height="12"></canvas>Tonic</button>
+   <button class="act" id="aPet"><canvas width="12" height="12"></canvas>Cuddle</button>
+  </div>
+  <div class="foot">Your pet lives on this device and keeps growing while the page is closed. Tip: tap your pet for a cuddle. Use Menu to back up your save.</div>
+ </div>
+ <div id="dbg"><b>DEBUG time-skip (testing only)</b><div id="dbgBtns"></div></div>
+</div>
+<div class="veil" id="veil"><div class="modal" id="modal"></div></div>
+
+<script>
+(() => {
+'use strict';
+/* ============================ constants ============================ */
+const SAVE_KEY = 'puddlepal-save-v1';
+const SET_KEY = 'puddlepal-settings-v1';
+const MIN = 60000, HOUR = 3600000, DAY = 86400000;
+const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
+const STAGES = [
+  { id:'egg',   name:'Egg',   from:0 },
+  { id:'baby',  name:'Baby',  from:5*MIN },     // hatches after 5 minutes
+  { id:'child', name:'Child', from:1*DAY },     // after the first day
+  { id:'teen',  name:'Teen',  from:5*DAY },     // day 5 .. about 4 weeks
+  { id:'adult', name:'Adult', from:30*DAY },    // day 30 .. 6 months
+  { id:'elder', name:'Elder', from:180*DAY }    // 6 months and beyond
+];
+const FORM_NAMES = { classic:'Mossy Bogkin', sparkle:'Firefly Bogkin', scruffy:'Muddy Bogkin' };
+const COLORS = [
+  { n:'Moss',      b:'#93c94f', s:'#6aa335', o:'#2f5a22', belly:'#d9efa0' },
+  { n:'Olive',     b:'#b8c552', s:'#8d9a36', o:'#4c5420', belly:'#e8edab' },
+  { n:'Swamp Teal',b:'#6fc5a1', s:'#469a7c', o:'#1f5546', belly:'#cdf0df' },
+  { n:'Fern',      b:'#74c46a', s:'#4a9c4a', o:'#23522a', belly:'#cdf0bb' }
+];
+const NAMES = ['Bog','Mossy','Pebble','Grub','Newt','Squish','Mudpaw','Toady','Fern','Soggy'];
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rnd = (a,b) => a + Math.random()*(b-a);
+
+/* ============================ state ============================ */
+function newPet(now){
+  return { v:1, born:now, lastSave:now, stage:'egg', name:'', needsName:false, color:Math.floor(Math.random()*COLORS.length),
+    form:null, hunger:80, happy:80, energy:90, clean:100, health:100, sick:false, sleeping:false, nightAwake:0,
+    poops:0, pendingPoops:0, poopIn:0, snackLoad:0, careSum:0, careN:0, neglect:0, bday:0, bdayPending:0,
+    meals:0, snacks:0, plays:0, cuddles:0, cleans:0, meds:0, best:0, lastCuddle:0, eggTaps:0 };
+}
+let S = null;
+let REP = null;              // report collected during catch-up
+let storageOK = true;
+let settings = { mute:false };
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch(e){}
+
+function stageForAge(age){ let s = STAGES[0]; for (const st of STAGES) if (age >= st.from) s = st; return s; }
+function stageIndex(id){ return STAGES.findIndex(s => s.id === id); }
+
+/* ============================ simulation ============================ */
+function isNight(t){ const h = new Date(t).getHours(); return h >= 21 || h < 7; }
+
+function step(s, t, dtm, off){
+  const age = t - s.born;
+  const st = stageForAge(age).id;
+  if (st !== s.stage){
+    const from = s.stage; s.stage = st;
+    if (from === 'egg'){ s.needsName = true; s.hunger = 70; s.happy = 85; s.energy = 80; s.clean = 100; if (REP) REP.hatched = true; }
+    if (st === 'adult'){
+      const q = s.careN > 0 ? s.careSum / s.careN : 0.3;
+      s.form = q >= 0.74 ? 'sparkle' : q >= 0.45 ? 'classic' : 'scruffy';
+    }
+    if (st === 'elder' && !s.form) s.form = 'classic';
+    if (REP && from !== 'egg') REP.stages.push(st);
+  }
+  const n = Math.floor(age / (365*DAY));
+  if (n > s.bday){ s.bday = n; s.bdayPending = n; if (REP) REP.birthday = n; }
+  if (s.stage === 'egg') return;
+
+  const night = isNight(t);
+  const k = off ? 0.5 : 1;                 // away from the app: everything decays at half speed
+  // ---- sleep schedule ----
+  if (!s.sleeping){
+    if (night) s.nightAwake += dtm; else s.nightAwake = 0;
+    if ((night && (off || s.nightAwake >= 30)) || s.energy < 10){ s.sleeping = true; s.nightAwake = 0; }
+  } else {
+    s.nightAwake = 0;
+    if (!night && s.energy >= 85) s.sleeping = false;
+  }
+  const slp = s.sleeping, hm = slp ? 0.3 : 1;
+  // ---- meters ----
+  s.hunger -= 0.09 * k * hm * dtm;
+  s.happy  -= (0.06 + (s.sick ? 0.05 : 0) + 0.02 * s.poops + (s.hunger < 20 ? 0.04 : 0)) * k * hm * dtm;
+  s.clean  -= (0.03 + 0.03 * s.poops) * k * hm * dtm;
+  if (slp) s.energy += 0.22 * dtm; else s.energy -= 0.055 * k * dtm;
+  s.snackLoad = Math.max(0, s.snackLoad - dtm / 30);
+  // floors: away-from-the-app decay stops short of the bottom so nobody comes back to a disaster
+  s.hunger = clamp(s.hunger, off ? 12 : 0, 100);
+  s.happy  = clamp(s.happy,  off ? 12 : 0, 100);
+  s.clean  = clamp(s.clean,  off ? 15 : 0, 100);
+  s.energy = clamp(s.energy, 5, 100);
+  // ---- poop ----
+  if (!slp && s.pendingPoops > 0){
+    s.poopIn -= dtm;
+    if (s.poopIn <= 0){ if (s.poops < (off ? 3 : 4)){ s.poops++; if (REP) REP.poops++; } s.pendingPoops--; s.poopIn = rnd(45, 105); }
+  }
+  // ---- sickness & health (no death, no running away: health never drops below 25) ----
+  if (s.hunger < 15 || s.clean < 15 || s.poops >= 3) s.neglect += dtm * k; else s.neglect = Math.max(0, s.neglect - dtm * 2);
+  if (!s.sick && s.neglect > 480){ s.sick = true; s.neglect = 0; if (REP) REP.sick = true; }
+  if (s.sick) s.health = Math.max(25, s.health - 0.03 * k * dtm);
+  else if (s.hunger > 40 && s.clean > 40 && s.happy > 30) s.health = Math.min(100, s.health + 0.06 * dtm);
+  else if (s.hunger < 10) s.health = Math.max(30, s.health - 0.02 * k * dtm);
+  // ---- care quality (decides which adult form it becomes) ----
+  const q = (s.hunger + s.happy + s.clean + s.health) / 400;
+  s.careSum += q * dtm * k; s.careN += dtm * k;
+  if (slp && REP) REP.slept += dtm;
+}
+
+function catchUp(){
+  const now = Date.now();
+  if (!S) return;
+  if (now < S.lastSave){ S.lastSave = now; if (S.born > now) S.born = now; return; }
+  const t0 = S.lastSave, gap = now - t0;
+  if (gap <= 0) return;
+  const off = gap > 10 * MIN;
+  const wasStage = S.stage;
+  REP = { gap, off, stages:[], poops:0, sick:false, slept:0, hatched:false, birthday:0 };
+  for (let t = t0; t < now;){
+    const dt = Math.min(MIN, now - t);
+    t += dt;
+    step(S, t, dt / MIN, off);
+  }
+  if (off && gap > 36 * HOUR && S.stage !== 'egg' && !S.sick){ S.sick = true; REP.sick = true; }
+  S.lastSave = now;
+  const rep = REP; REP = null;
+  handleReport(rep, wasStage);
+}
+
+/* ============================ persistence ============================ */
+function save(){
+  if (!S) return;
+  S.lastSave = Math.max(S.lastSave, Date.now());
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); storageOK = true; }
+  catch(e){ storageOK = false; document.getElementById('warn').style.display = 'block'; }
+}
+function saveSettings(){ try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch(e){} }
+function sanitize(o){
+  if (!o || typeof o !== 'object' || o.v !== 1) throw new Error('This is not a Bogkin save.');
+  const base = newPet(Date.now()), out = {};
+  for (const key of Object.keys(base)){
+    const bv = base[key], v = o[key];
+    if (typeof bv === 'number') out[key] = (typeof v === 'number' && isFinite(v)) ? v : bv;
+    else if (typeof bv === 'boolean') out[key] = typeof v === 'boolean' ? v : bv;
+    else if (typeof bv === 'string') out[key] = typeof v === 'string' ? v.slice(0, 24) : bv;
+    else out[key] = (v === null && key === 'form') ? null : (typeof v === 'string' ? v : bv);
+  }
+  if (!STAGES.some(s => s.id === out.stage)) out.stage = 'egg';
+  if (out.form !== null && !FORM_NAMES[out.form]) out.form = null;
+  out.color = clamp(Math.floor(out.color), 0, COLORS.length - 1);
+  for (const m of ['hunger','happy','energy','clean','health']) out[m] = clamp(out[m], 0, 100);
+  out.poops = clamp(Math.floor(out.poops), 0, 4);
+  if (out.born > Date.now()) out.born = Date.now();
+  if (out.lastSave < out.born) out.lastSave = out.born;
+  return out;
+}
+function load(){
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) return sanitize(JSON.parse(raw));
+  } catch(e){ console.warn('save unreadable', e); }
+  return null;
+}
+function hash32(str){ let h = 2166136261; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8,'0'); }
+function exportCode(){
+  catchUp(); save();
+  const json = JSON.stringify(S);
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  return 'PUDDLE1.' + b64 + '.' + hash32(b64);
+}
+function parseCode(code){
+  code = String(code || '').replace(/\s+/g, '');
+  const m = /^PUDDLE1\.([A-Za-z0-9+/=]+)\.([0-9a-f]{8})$/.exec(code);
+  if (!m) throw new Error("That doesn't look like a Bogkin save code. Make sure you copied all of it.");
+  if (hash32(m[1]) !== m[2]) throw new Error('The code looks damaged (it was cut off or edited). Try copying it again.');
+  let o; try { o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); } catch(e){ throw new Error('The code could not be read.'); }
+  return sanitize(o);
+}
+
+/* ============================ helpers ============================ */
+function fmtDur(ms){
+  if (ms < 90*1000) return Math.max(1, Math.round(ms/1000)) + ' sec';
+  if (ms < 90*MIN) return Math.round(ms/MIN) + ' min';
+  if (ms < 36*HOUR) return Math.round(ms/HOUR) + ' hours';
+  if (ms < 60*DAY) return Math.round(ms/DAY) + ' days';
+  return Math.round(ms/(30*DAY)) + ' months';
+}
+function fmtAge(ms){
+  if (ms < HOUR) return Math.floor(ms/MIN) + ' min old';
+  if (ms < DAY) return Math.floor(ms/HOUR) + ' hours old';
+  const d = Math.floor(ms/DAY);
+  if (d < 365) return d + (d === 1 ? ' day old' : ' days old');
+  const y = Math.floor(d/365), r = d - y*365;
+  return y + (y === 1 ? ' year, ' : ' years, ') + r + (r === 1 ? ' day old' : ' days old');
+}
+function ordinal(n){ const s = ['th','st','nd','rd'], v = n % 100; return n + (s[(v-20)%10] || s[v] || s[0]); }
+function petName(){ return (S && S.name) ? S.name : 'Your pet'; }
+function moodOf(s){
+  if (s.stage === 'egg') return 'egg';
+  if (s.sleeping) return 'sleep';
+  if (s.sick) return 'sick';
+  if (s.hunger < 25) return 'hungry';
+  if (s.poops >= 2 || s.clean < 25) return 'dirty';
+  if (s.energy < 20) return 'tired';
+  if (s.happy < 30) return 'sad';
+  if ((s.hunger + s.happy + s.clean + s.energy) / 4 > 68) return 'happy';
+  return 'ok';
+}
+
+/* ============================ sound ============================ */
+let AC = null;
+function audio(){
+  if (settings.mute) return null;
+  if (!AC){ try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return null; } }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(f, d, type, vol, delay, slide){
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + (delay || 0);
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'square'; o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.06, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.02);
+}
+function seq(notes, type, vol, gap){ notes.forEach((f, i) => tone(f, 0.12, type, vol, i * (gap || 0.1))); }
+const sfx = {
+  click(){ tone(660, 0.05, 'square', 0.04); },
+  eat(){ tone(300, 0.07, 'square', 0.06); tone(260, 0.07, 'square', 0.06, 0.12); tone(300, 0.07, 'square', 0.06, 0.24); tone(340, 0.09, 'square', 0.06, 0.36); },
+  happy(){ seq([523, 659, 784, 1047], 'triangle', 0.09, 0.09); },
+  coin(){ tone(988, 0.07, 'square', 0.05); tone(1319, 0.14, 'square', 0.05, 0.07); },
+  bad(){ tone(200, 0.2, 'sawtooth', 0.05, 0, -90); },
+  clean(){ tone(400, 0.35, 'sine', 0.08, 0, 800); tone(500, 0.3, 'sine', 0.06, 0.15, 900); },
+  heal(){ seq([392, 523, 659], 'sine', 0.1, 0.12); },
+  cuddle(){ tone(700, 0.12, 'sine', 0.08, 0, 200); tone(900, 0.14, 'sine', 0.06, 0.1); },
+  sleep(){ seq([523, 440, 349], 'sine', 0.07, 0.18); },
+  wake(){ seq([349, 440, 523], 'sine', 0.07, 0.12); },
+  hatch(){ seq([392, 523, 659, 784, 1047, 1319], 'triangle', 0.1, 0.1); },
+  grow(){ seq([440, 554, 659, 880, 1109], 'triangle', 0.1, 0.12); },
+  birthday(){ seq([523, 523, 587, 523, 698, 659, 523, 523, 587, 523, 784, 698], 'triangle', 0.09, 0.2); },
+  tap(){ tone(180, 0.06, 'square', 0.05); },
+  burp(){ tone(150, 0.18, 'sawtooth', 0.07, 0, -60); tone(110, 0.22, 'sawtooth', 0.06, 0.16, -40); }
+};
+
+/* ============================ pixel drawing ============================ */
+const W = 160, H = 120, FLOOR = 104, PET_X = 80;
+const off = document.createElement('canvas'); off.width = W; off.height = H;
+const g = off.getContext('2d');
+const view = document.getElementById('view'), vctx = view.getContext('2d');
+function R(x,y,w,h,c){ g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
+function E(cx,cy,rx,ry,c){
+  g.fillStyle = c; cx = Math.round(cx); cy = Math.round(cy); rx = Math.round(rx); ry = Math.round(ry);
+  for (let y = -ry; y <= ry; y++){
+    const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y*y) / ((ry + 0.5) * (ry + 0.5)))));
+    g.fillRect(cx - hw, cy + y, hw*2 + 1, 1);
+  }
+}
+function EO(cx,cy,rx,ry,f,o){ E(cx,cy,rx+1,ry+1,o); E(cx,cy,rx,ry,f); }
+function EGGSHAPE(cx,cy,rx,ry,c){
+  g.fillStyle = c; cx = Math.round(cx); cy = Math.round(cy);
+  for (let y = -ry; y <= ry; y++){
+    const u = y / (ry + 0.5), base = Math.sqrt(Math.max(0, 1 - u*u)), tap = u < 0 ? 0.74 + 0.26 * (1 + u) : 1;
+    const hw = Math.round(rx * base * tap);
+    g.fillRect(cx - hw, cy + y, hw*2 + 1, 1);
+  }
+}
+function B(x,y,rows,pal,sc){
+  sc = sc || 1;
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++){
+    const ch = rows[j][i]; if (ch !== '.' && pal[ch]) R(x + i*sc, y + j*sc, sc, sc, pal[ch]);
+  }
+}
+function hexv(c){ return [1,3,5].map(i => parseInt(c.substr(i,2), 16)); }
+function mix(a,b,t){ const A = hexv(a), Bv = hexv(b); return '#' + A.map((v,i) => Math.round(v + (Bv[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+
+/* ---- tiny bitmaps ---- */
+const GLYPH = {
+  z:    ['ooooo','...o.','..o..','.o...','ooooo'],
+  heart:['.o.o.','ooooo','ooooo','.ooo.','..o..'],
+  star: ['..o..','.ooo.','ooooo','.ooo.','.o.o.'],
+  spark:['..o..','..o..','ooooo','..o..','..o..'],
+  note: ['..oo.','..o.o','..o..','ooo..','ooo..'],
+  drop: ['..o..','.ooo.','ooooo','ooooo','.ooo.'],
+  bang: ['.o.','.o.','.o.','...','.o.'],
+  conf: ['oo','oo'],
+  bub:  ['.ooo.','o...o','o...o','o...o','.ooo.'],
+  poop: ['....o....','...ooo...','..ooooo..','.ooooooo.','ooooooooo'],
+  burp: ['.ooo.', 'o...o', 'o.o.o', 'o...o', 'o.o.o', 'o...o', '.ooo.'],
+  food: ['.ooo.','ooooo','ooooo','.ooo.']
+};
+const ICONS = {
+  feed: { p:{o:'#3b2a18',b:'#a86a3a',s:'#d99a5a',g:'#8ccf4a',d:'#5a8a30'}, r:[
+    '............','...g....g...','..gdg..gdg..','...g....g...','oooooooooooo','obbbbbbbbbbo','obsbbbbbbbbo','.obbbbbbbbo.','..obbbbbbo..','...oooooo...','............','............'] },
+  play: { p:{o:'#3b2a18',b:'#4a3a2a',w:'#fffbe0',y:'#f2e07a',g:'#e8ff8a'}, r:[
+    '...oooooo...','..obbbbbbo..','.obbbbbbbbo.','obbbbbbbbbbo','obbbbbbbbbbo','owwwwwwwwwwo','oyyyyyyyyyyo','obbbbbbbbbbo','obbbbbbbbbbo','.obbbbbbbbo.','..obbbbbbo..','...oooooo...'] },
+  clean: { p:{o:'#4a3320',m:'#8a5a34',d:'#6a4226',w:'#b8855a',b:'#d6f0ff'}, r:[
+    '............','..bbb...bb..','.b...b.b..b.','..bbb...bb..','..oooooooo..','.ommmmmmmmo.','omwmmmmmmmmo','ommmmdmmmmmo','ommdmmmmmmmo','.ommmmmmmmo.','..oooooooo..','............'] },
+  light: { p:{o:'#4a3320',y:'#ffe07a',w:'#fff8cc',f:'#f2ff9a',k:'#8a7a5a'}, r:[
+    '...oooooo...','..oyyyyyyo..','.oyywyyyyyo.','.oywyyyyyyo.','.oyyyyyyyyo.','.oyyyyyyyyo.','..oyyyyyyo..','...oyyyyo...','...okkkko...','...okkkko...','....oooo....','............'] },
+  med: { p:{o:'#3f5a22',g:'#7fc24a',w:'#f4ffe0',c:'#5a8a30'}, r:[
+    '.....oo.....','....occo....','...oooooo...','..oggggggo..','.ogggwwgggo.','.oggwwwwggo.','.ogggwwgggo.','..oggggggo..','...oooooo...','............','............','............'] },
+  pet: { p:{o:'#7a2f45',r:'#ff7a9a',w:'#ffd6e2'}, r:[
+    '.ooo...ooo..','orrrooorrro.','orwrrrrrrro.','orrrrrrrrro.','.orrrrrrro..','..orrrrro...','...orrro....','....oro.....','.....o......','............','............','............'] },
+  meal: { p:{o:'#3f2a1a',b:'#a86a3a',s:'#d99a5a',g:'#8ccf4a',d:'#5a8a30',w:'#fff'}, r:[
+    '............','............','...g..g..g..','..gdg.gd.dg.','oooooooooooo','obbbbbbbbbbo','obsbbbbbbbbo','.obbbbbbbbo.','..obbbbbbo..','...oooooo...','............','............'] },
+  snack: { p:{o:'#3f2a1a',c:'#e8c890',r:'#d8503a',w:'#fff4e0',s:'#6a8a3a'}, r:[
+    '....oooo....','..oorrrroo..','.orwrrrrwro.','.orrrrwrrro.','oorrrrrrrroo','.ooccccccoo.','..occcccco..','..occcccco..','..occcccco..','...occcco...','...oooooo...','............'] }
+};
+function drawIcon(canvas, key){
+  const c = canvas.getContext('2d'), ic = ICONS[key]; c.clearRect(0,0,12,12);
+  for (let j = 0; j < ic.r.length; j++) for (let i = 0; i < ic.r[j].length; i++){
+    const ch = ic.r[j][i]; if (ch !== '.' && ic.p[ch]){ c.fillStyle = ic.p[ch]; c.fillRect(i, j, 1, 1); }
+  }
+}
+
+/* ---- scene ---- */
+function skyFor(h){
+  if (h >= 21 || h < 5) return { c:'#1d2a52', night:true };
+  if (h < 7) return { c:'#f2b48a', night:false };
+  if (h < 17) return { c:'#a6dcf0', night:false };
+  if (h < 20) return { c:'#f0b070', night:false };
+  return { c:'#4a4a86', night:true };
+}
+function cattail(x, baseY, hgt, sway){
+  R(x, baseY - hgt, 2, hgt, '#4f7a2e');
+  R(x - 4, baseY - hgt + 10, 1, hgt - 8, '#5f8f38');
+  R(x - 1, baseY - hgt - 9, 4, 10, '#7a4a26'); R(x, baseY - hgt - 11, 2, 2, '#6a3e1e'); R(x, baseY - hgt - 7, 2, 6, '#94603a');
+  R(x - 5, baseY - hgt + 2, 3, 8, '#8a5a30');
+}
+function drawScene(t, hour, dark){
+  // mud-hut wall
+  for (let y = 0; y < 84; y += 8) for (let x = 0; x < W; x += 16){
+    const ox = ((y / 8) % 2) * 8;
+    R(x - ox, y, 16, 8, ((x / 16 + y / 8) % 3 === 0) ? '#c9a06a' : '#d4ad78');
+    R(x - ox, y + 7, 16, 1, '#b08a58'); R(x - ox + 15, y, 1, 8, '#b08a58');
+  }
+  for (let i = 0; i < 14; i++){ const x = (i * 37) % W, y = (i * 23) % 76; R(x, y, 2, 1, '#bb945f'); }
+  // moss along the top of the wall
+  for (let x = 0; x < W; x += 4){ const d = 3 + ((x * 7) % 5); R(x, 0, 4, d, (x / 4) % 2 ? '#6fa83c' : '#7fb848'); }
+  R(0, 78, W, 6, '#9c7448'); R(0, 78, W, 1, '#b58c5c');
+  // round window with a view of the swamp
+  const sky = skyFor(hour);
+  E(129, 31, 23, 23, '#5a3c22'); E(129, 31, 20, 20, '#7a5634'); E(129, 31, 18, 18, sky.c);
+  g.save(); g.beginPath(); g.arc(129, 31, 18, 0, Math.PI * 2); g.clip();
+  if (sky.night){
+    [[118,20],[126,26],[138,19],[140,40],[120,42],[134,36]].forEach(([x,y],i) => { if ((Math.floor(t*1.5)+i)%5) R(x,y,1,1,'#fff6c0'); });
+    E(137, 25, 4, 4, '#fff3b0'); E(139, 24, 3, 3, sky.c);
+  } else {
+    E(120, 23, 4, 4, hour < 7 || hour >= 17 ? '#ffe08a' : '#fff3a0');
+    const cx = 110 + ((t * 2) % 44); R(cx-5, 30, 9, 3, '#fff'); R(cx-2, 28, 6, 3, '#fff');
+  }
+  R(111, 40, 36, 10, sky.night ? '#1f3a3a' : '#5aa08a');
+  R(114, 43, 8, 1, '#bfe8d8'); R(132, 45, 9, 1, '#bfe8d8');
+  R(112, 36, 3, 6, '#4f7a2e'); R(144, 34, 3, 8, '#4f7a2e');
+  g.restore();
+  R(128, 13, 2, 36, '#7a5634'); R(111, 30, 36, 2, '#7a5634');
+  R(104, 52, 50, 3, '#6a4828');
+  // little outhouse in the background (left)
+  R(13, 46, 24, 34, '#8a5a32');
+  for (let x = 15; x < 36; x += 5) R(x, 48, 1, 31, '#744a28');
+  for (let i = 0; i < 14; i++) R(11 + i * 2, 44 - Math.round(6 - Math.abs(i - 6.5)), 2, 4 + Math.round(6 - Math.abs(i - 6.5)), '#5f8a34');
+  R(10, 44, 30, 3, '#4f7a2e');
+  E(25, 54, 3, 3, '#3a2414'); R(24, 52, 2, 4, '#3a2414');
+  R(17, 59, 16, 21, '#a06c3e'); R(17, 59, 16, 1, '#c08a54');
+  R(29, 68, 2, 2, '#3a2414');
+  R(11, 79, 28, 3, '#6a4828');
+  // mushroom shelf with jars
+  R(44, 34, 30, 3, '#7a5230'); R(46, 37, 2, 4, '#6a4526'); R(70, 37, 2, 4, '#6a4526');
+  R(49, 26, 6, 8, '#d8eef0'); R(48, 25, 8, 2, '#8a5a32'); R(50, 29, 4, 4, '#c8503a');
+  R(62, 27, 6, 7, '#d8eef0'); R(61, 26, 8, 2, '#8a5a32'); R(63, 30, 4, 3, '#7fae3c');
+  // floor: packed mud
+  R(0, 84, W, 36, '#8a6238');
+  for (let i = 0; i < 40; i++){ const x = (i * 29) % W, y = 86 + ((i * 17) % 32); R(x, y, 3, 1, i % 2 ? '#7a5530' : '#9a7044'); }
+  R(0, 84, W, 2, '#6e4c2a');
+  // mud puddle rug
+  E(80, 107, 58, 10, '#5e4022'); E(80, 107, 54, 8, '#75502c'); E(80, 107, 40, 5, '#83592f');
+  R(60, 105, 6, 1, '#a0764a'); R(92, 109, 8, 1, '#a0764a');
+  // lily pad on the right
+  E(140, 100, 14, 5, '#3f7a3a'); E(140, 99, 12, 4, '#5fa04a'); R(140, 99, 8, 1, '#3f7a3a');
+  // mushrooms on the left
+  R(8, 96, 3, 8, '#f0e0c0'); E(9, 95, 6, 4, '#c8503a'); R(7, 93, 2, 1, '#fff'); R(11, 95, 1, 1, '#fff');
+  R(17, 101, 2, 5, '#f0e0c0'); E(18, 100, 4, 3, '#e0703a');
+  // cattails on the right edge
+  cattail(153, 100, 34, 0);
+}
+function drawPoops(t, n){
+  const spots = [[30,108],[128,108],[22,98],[136,97]];
+  for (let i = 0; i < n; i++){
+    const [x,y] = spots[i];
+    E(x, y, 6, 3, '#4e3418'); E(x, y - 1, 5, 3, '#6b4a26'); E(x - 1, y - 3, 3, 2, '#7d5830');
+    R(x - 3, y - 2, 2, 1, '#9a7044');
+    const w = Math.floor(t * 2 + i) % 3; R(x - 4 + w * 4, y - 7, 1, 2, '#8a8a4a'); R(x + 2, y - 8 + (w % 2), 1, 2, '#8a8a4a');
+  }
+}
+
+/* ---- pet drawing ---- */
+const SZ = { baby:{rx:12,ry:11}, child:{rx:16,ry:14}, teen:{rx:21,ry:17}, adult:{rx:26,ry:21}, elder:{rx:25,ry:19} };
+function palFor(P){
+  const base = COLORS[P.color];
+  let b = base.b, s = base.s, belly = base.belly;
+  if (P.stage === 'elder'){ b = mix(b,'#c8c8a8',0.3); s = mix(s,'#a8a888',0.3); belly = mix(belly,'#f0f0d8',0.3); }
+  if (P.sick){ b = mix(b,'#d8d86a',0.45); s = mix(s,'#b0b04a',0.45); }
+  if (P.mud){ b = mix(b,'#7a5530',0.42); s = mix(s,'#5e4020',0.42); belly = mix(belly,'#a8835a',0.4); }
+  return { b, s, o:base.o, belly, cheek: mix(b,'#e07a6a',0.55), dark:'#2a2416', wart: mix(s,'#3a4a1a',0.45) };
+}
+function drawEye(x, y, type, w, h, c){
+  const dk = c.dark;
+  if (type === 'sleep') R(x-1, y+1, w+1, 1, dk);
+  else if (type === 'half'){ R(x, y, w, 2, dk); R(x, y, w, 1, c.o); }
+  else if (type === 'happy') B(x-1, y, ['.o.','o.o'], {o:dk}, 1);
+  else if (type === 'sick') B(x-1, y, ['o.o','.o.','o.o'], {o:dk});
+  else if (type === 'blink') R(x-1, y+h-2, w+1, 1, dk);
+  else { E(x + w/2 - 0.5, y + h/2 - 0.5, Math.max(2, w/2 + 0.5), h/2 + 0.5, dk); R(x + 1, y + 1, 1, 1, '#fff'); }
+}
+function drawMouth(x, y, type, c, t, tooth){
+  const dk = c.dark, tw = tooth ? '#fff8dc' : null;
+  if (type === 'smile'){ B(x-3, y-1, ['o.....o','.ooooo.'], {o:dk}); if (tw){ R(x+1, y, 2, 3, tw); R(x+1, y+3, 2, 1, '#e8dcb0'); R(x, y, 1, 3, dk); R(x+3, y, 1, 3, dk); } }
+  else if (type === 'big'){ E(x, y, 4, 2, dk); R(x-2, y+1, 4, 1, '#e8707a'); if (tw) R(x+1, y-1, 2, 2, tw); R(x-4, y-2, 9, 1, c.b); }
+  else if (type === 'frown') B(x-2, y, ['.ooo.','o...o'], {o:dk});
+  else if (type === 'o') { E(x, y, 2, 2, dk); }
+  else if (type === 'chew'){ if (Math.floor(t*6)%2){ E(x, y, 3, 2, dk); if (tw) R(x+1, y-1, 2, 2, tw); } else R(x-2, y, 5, 1, dk); }
+  else if (type === 'small'){ B(x-2, y-1, ['o...o','.ooo.'], {o:dk}); if (tw){ R(x+1, y, 2, 3, tw); R(x, y, 1, 3, dk); R(x+3, y, 1, 3, dk); } }
+  else R(x-1, y, 3, 1, dk);
+}
+function leaf(x, y, dir, c, len){
+  for (let i = 0; i < len; i++){ R(x + dir * i, y - i, 2, 2, c); }
+}
+function lilyTuft(cx, top, c, big){
+  const g1 = '#4f9a3a', g2 = '#6fbf4a', go = '#2c5a22';
+  E(cx, top + 1, big ? 7 : 5, big ? 3 : 2, go); E(cx, top + 1, big ? 6 : 4, big ? 2 : 1, g2);
+  R(cx, top + 1, big ? 7 : 5, 1, g1);
+  leaf(cx - 1, top - 1, -1, g1, big ? 4 : 3); leaf(cx + 1, top - 2, 1, g2, big ? 5 : 3);
+}
+function drawFloppyEar(x, y, dir, c, len, droop){
+  EO(x + dir * 1, y + droop, 3, len, c.s, c.o);
+  E(x + dir * 1, y + droop + 1, 1, Math.max(1, len - 2), mix(c.s, '#e8b0a0', 0.35));
+}
+function drawPet(cx, floorY, t, P){
+  if (P.stage === 'egg') return drawEgg(cx, floorY, t, P);
+  const z = SZ[P.stage], sl = P.sleeping;
+  const br = Math.sin(t * (sl ? 1.3 : 2.6));
+  const ry = z.ry + Math.round(br * (sl ? 0.6 : 1.1)), rx = z.rx + 1 - Math.round(br * (sl ? 0 : 0.8));
+  const oy = P.oy || 0;
+  cx = Math.round(cx + (P.ox || 0));
+  const cy = Math.round(floorY - ry - 2 + oy);
+  const c = palFor(P), dk = c.dark;
+  const stage = P.stage, adultish = stage === 'adult' || stage === 'elder', elder = stage === 'elder';
+  const form = (adultish || stage === 'teen') ? (P.form || 'classic') : 'classic';
+  E(cx, floorY + 1, Math.round(rx * 0.85), 3, 'rgba(40,30,10,0.28)');
+  const fo = Math.round(rx * 0.5);
+  // ears / horns behind body
+  if (stage === 'baby'){
+    EO(cx - 5, cy - ry - 1, 2, 3, '#e8dcb0', '#8a7a50'); EO(cx + 5, cy - ry - 1, 2, 3, '#e8dcb0', '#8a7a50');
+  } else if (stage === 'child'){
+    drawFloppyEar(cx - rx + 1, cy - ry + 8, -1, c, 5, 0); drawFloppyEar(cx + rx - 1, cy - ry + 8, 1, c, 5, 0);
+  } else {
+    const droop = elder ? 3 : 0;
+    if (form === 'scruffy'){
+      drawFloppyEar(cx - rx - 1, cy - ry + 9, -1, c, 9, droop); drawFloppyEar(cx + rx + 1, cy - ry + 9, 1, c, 9, droop);
+    } else if (form === 'sparkle'){
+      EO(cx - rx + 2, cy - ry + 5 + droop, 5, 5, c.b, c.o); EO(cx + rx - 2, cy - ry + 5 + droop, 5, 5, c.b, c.o);
+    } else {
+      drawFloppyEar(cx - rx, cy - ry + 6, -1, c, 7, droop); drawFloppyEar(cx + rx, cy - ry + 6, 1, c, 7, droop);
+    }
+  }
+  // feet
+  EO(cx - fo, cy + ry - 1, stage === 'baby' ? 5 : 6, 3, c.s, c.o); EO(cx + fo, cy + ry - 1, stage === 'baby' ? 5 : 6, 3, c.s, c.o);
+  R(cx - fo - 3, cy + ry, 1, 1, c.o); R(cx + fo + 2, cy + ry, 1, 1, c.o);
+  // body: wide and round
+  EO(cx, cy, rx, ry, c.s, c.o);
+  E(cx - 1, cy - 2, rx - 3, ry - 3, c.b);
+  E(cx, cy + Math.round(ry * 0.38), Math.round(rx * 0.55), Math.round(ry * 0.42), c.belly);
+  R(cx - rx + 5, cy - ry + 5, 3, 2, 'rgba(255,255,255,0.55)');
+  if (stage !== 'baby'){
+    [[-0.72,0.25],[-0.62,0.48],[0.7,0.3],[0.6,0.52]].forEach(([fx,fy],i) => { if (form === 'scruffy' && adultish && i % 2) return; E(cx + fx*rx, cy + fy*ry, 1, 1, c.wart); });
+  }
+  if (form === 'scruffy' && adultish){
+    E(cx - rx*0.55, cy + ry*0.55, 3, 2, '#7a5530'); E(cx + rx*0.5, cy + ry*0.15, 2, 2, '#7a5530'); E(cx + rx*0.2, cy - ry*0.7, 2, 1, '#7a5530');
+  }
+  if (form === 'sparkle' && adultish){
+    const gl = Math.floor(t * 2) % 2 ? '#f4ff9a' : '#d8f070';
+    [[-0.7,0.1],[0.72,0.05],[-0.5,0.62],[0.55,0.6]].forEach(([fx,fy]) => R(cx + fx*rx, cy + fy*ry, 2, 2, gl));
+  }
+  // arms
+  if (stage !== 'baby'){
+    const wave = P.wave ? Math.round(Math.sin(t*10) * 2) - 7 : 0;
+    EO(cx - rx, cy + 4, 4, 4, c.b, c.o); EO(cx + rx, cy + 4 + wave, 4, 4, c.b, c.o);
+  }
+  // elder walking stick
+  if (elder){
+    const sx = cx + rx + 7;
+    R(sx, cy - 6, 2, floorY - cy + 6, '#7a5230'); R(sx, cy - 6, 1, floorY - cy + 6, '#9a6c40');
+    E(sx + 1, cy - 7, 3, 2, '#6a4526');
+    E(sx + 1, cy - 9, 3, 2, '#6fbf4a');
+  }
+  // head decorations
+  const top = cy - ry;
+  if (stage === 'baby'){ lilyTuft(cx, top, c, false); }
+  else if (stage === 'child'){ lilyTuft(cx, top, c, false); EO(cx - 6, top - 1, 2, 3, '#e8dcb0', '#8a7a50'); EO(cx + 6, top - 1, 2, 3, '#e8dcb0', '#8a7a50'); }
+  else if (stage === 'teen'){
+    lilyTuft(cx, top, c, true);
+    EO(cx - 8, top - 2, 2, 4, '#efe4c0', '#8a7a50'); EO(cx + 8, top - 2, 2, 4, '#efe4c0', '#8a7a50');
+  } else {
+    if (form === 'sparkle'){
+      lilyTuft(cx, top, c, true);
+      R(cx + 9, top - 3, 2, 4, '#f0e0c0'); E(cx + 10, top - 4, 4, 3, '#d8503a'); R(cx + 9, top - 5, 1, 1, '#fff'); R(cx + 12, top - 4, 1, 1, '#fff');
+    } else if (form === 'scruffy'){
+      B(cx - 11, top - 3, ['..o..','.ogo.','ogggo'], { o:'#2c5a22', g:'#5a8a34' });
+      B(cx - 2, top - 6, ['..o..','.ogo.','.ogo.','ogggo'], { o:'#2c5a22', g:'#6f9a3c' });
+      B(cx + 7, top - 4, ['..o..','.ogo.','ogggo'], { o:'#2c5a22', g:'#5a8a34' });
+    } else {
+      lilyTuft(cx, top, c, true);
+      R(cx + rx - 6, top - 9, 1, 10, '#5f8f38'); R(cx + rx - 7, top - 13, 3, 5, '#7a4a26');
+    }
+    if (elder){ R(cx - 6, top - 1, 13, 1, '#cfe0a0'); }
+  }
+  // face
+  const ex = Math.round(rx * 0.42), ey = cy - Math.round(ry * 0.2);
+  const ew = 4, eh = 5;
+  const mood = P.mood;
+  let eye = 'open';
+  if (sl) eye = 'sleep'; else if (P.sick) eye = 'sick';
+  else if (P.eat) eye = 'happy'; else if (mood === 'happy' || P.joy) eye = 'happy';
+  else if (mood === 'tired') eye = 'half'; else if (P.blink) eye = 'blink';
+  if (elder){
+    [-1,1].forEach(sd => { E(cx + sd*ex + 1, ey + 2, 5, 5, '#6b4a2f'); E(cx + sd*ex + 1, ey + 2, 4, 4, c.b); R(cx + sd*ex - 2, ey, 1, 1, '#ffffff'); });
+    R(cx - ex + 6, ey + 1, 2*ex - 10, 1, '#6b4a2f');
+  }
+  if (form === 'scruffy' && adultish){ E(cx - ex + 1, ey + 2, 5, 5, '#6b4a2a'); }
+  drawEye(cx - ex - 1, ey, eye, ew, eh, c); drawEye(cx + ex - 1, ey, eye, ew, eh, c);
+  const brow = elder ? '#d8dcc0' : c.o;
+  if (mood === 'sad' || mood === 'dirty' || mood === 'hungry' || P.sick){ R(cx - ex - 2, ey - 3, 5, 2, brow); R(cx + ex - 2, ey - 3, 5, 2, brow); R(cx - ex - 2, ey - 4, 2, 1, brow); R(cx + ex + 1, ey - 4, 2, 1, brow); }
+  else { R(cx - ex - 2, ey - 4, 5, 2, brow); R(cx + ex - 2, ey - 4, 5, 2, brow); }
+  if (mood === 'sad' && !sl){ const ty = ey + 6 + Math.floor((t*4)%4); R(cx - ex, ty, 1, 2, '#7fd0ff'); }
+  const my = cy + Math.round(ry * 0.36);
+  E(cx, my - 4, Math.max(3, Math.round(rx * 0.2)), 2, mix(c.s, c.o, 0.35));
+  R(cx - 2, my - 4, 1, 1, c.o); R(cx + 2, my - 4, 1, 1, c.o);
+  R(cx - ex - 5, ey + 6, 3, 2, c.cheek); R(cx + ex + 3, ey + 6, 3, 2, c.cheek);
+  let mt = 'flat';
+  if (P.eat) mt = 'chew';
+  else if (sl) mt = 'small';
+  else if (P.sick) mt = 'frown';
+  else if (P.joy) mt = 'big';
+  else if (mood === 'hungry') mt = 'o';
+  else if (mood === 'sad' || mood === 'dirty') mt = 'frown';
+  else if (mood === 'happy') mt = 'smile';
+  else mt = 'small';
+  drawMouth(cx, my, mt, c, t, stage !== 'baby');
+  if (elder){
+    const mc = '#7fa04a', md = '#5d7c34', ml = '#a3c46a';
+    E(cx, my + 8, 10, 7, md); E(cx, my + 8, 9, 6, mc);
+    E(cx - 7, my + 5, 4, 4, md); E(cx + 7, my + 5, 4, 4, md);
+    E(cx - 3, my + 12, 4, 3, md); E(cx + 3, my + 12, 4, 3, mc);
+    R(cx - 5, my + 5, 2, 5, ml); R(cx + 3, my + 7, 2, 4, ml);
+    R(cx - 1, my + 3, 3, 2, c.b);
+  }
+  if (P.sick){ R(cx + rx - 8, cy - ry + 8, 8, 2, '#e8e0c8'); R(cx + rx, cy - ry + 7, 2, 4, '#7fbf4a'); }
+  if (P.bdayHat) B(cx - 6, top - 11, ['.....yy.....','.....yy.....','....orro....','...orwrro...','..orrrwrro..','.orwrrrrwro.','oooooooooooo'], { y:'#ffd23f', o:'#6a3a1a', r:'#e8703a', w:'#fff4d0' }, 1);
+  return { cx, cy, rx, ry };
+}
+function drawEgg(cx, floorY, t, P){
+  const prog = P.eggProg || 0, c = COLORS[P.color];
+  const shake = Math.sin(t * (3 + prog * 14)) * (prog > 0.35 && Math.sin(t * 1.1) > 0.2 ? 2.5 * prog + 0.5 : 0) + (P.eggWiggle ? Math.sin(t * 30) * 2 : 0);
+  E(cx, floorY, 34, 8, '#4a6a3a'); E(cx, floorY - 1, 31, 6, '#4f8f86'); E(cx, floorY - 2, 26, 4, '#67a89a');
+  R(cx - 22, floorY - 3, 8, 1, '#bfe8dc'); R(cx + 12, floorY - 1, 7, 1, '#bfe8dc');
+  E(cx - 24, floorY - 2, 8, 3, '#4f9a3a'); E(cx + 25, floorY - 3, 7, 3, '#5faa44');
+  cx = Math.round(cx + shake);
+  const bob = Math.round(Math.sin(t * 1.6) * 1);
+  const cy = floorY - 12 + bob, rx = 13, ry = 13;
+  EO(cx, cy, rx, ry, '#d8f0c0', '#5a8a4a');
+  E(cx, cy + 2, rx - 3, ry - 4, '#c4e6a8');
+  const wig = Math.round(Math.sin(t * (4 + prog * 8)) * (1 + prog * 2));
+  E(cx - 1, cy + 1, 6, 5, c.s); E(cx - 2, cy, 5, 4, c.b);
+  R(cx - 4, cy - 1, 2, 2, '#2a2416'); R(cx + 1, cy - 1, 2, 2, '#2a2416');
+  for (let i = 0; i < 7; i++) R(cx + 4 + i, cy + 3 + Math.round(Math.sin(i * 0.9 + t * 5) * (1 + prog * 2)) + (wig > 1 ? 1 : 0), 1, 2, c.s);
+  R(cx - 8, cy - 8, 3, 2, '#ffffff'); R(cx - 9, cy - 6, 1, 2, '#ffffff');
+  [[7,-6],[9,4],[-8,6],[3,-9]].forEach(([dx,dy]) => R(cx + dx, cy + dy, 2, 2, '#a8d488'));
+  if (prog > 0.55){ B(cx - 6, cy - 12, ['..o..','.o...','o.o..','..oo.'], { o:'#3f6a30' }); }
+  if (prog > 0.8){ B(cx + 4, cy - 13, ['o.o.','.oo.','..o.','.o..'], { o:'#3f6a30' }); }
+  R(cx - 33, floorY - 14, 1, 12, '#4f7a2e'); R(cx + 33, floorY - 12, 1, 10, '#4f7a2e');
+}
+
+/* ---- particles / effects ---- */
+let parts = [];
+function spawn(kind, x, y, n, extra){
+  for (let i = 0; i < (n || 1); i++){
+    const p = { k:kind, x:x, y:y, vx:rnd(-12,12), vy:rnd(-30,-12), life:0, max:1.4, c:'#ff6f9a' };
+    if (kind === 'heart'){ p.vx = rnd(-18,18); p.vy = rnd(-34,-18); p.c = '#ff5c8a'; }
+    if (kind === 'z'){ p.vx = 8; p.vy = -9; p.max = 2.4; p.c = '#ffffff'; }
+    if (kind === 'conf'){ p.x = rnd(10,150); p.y = rnd(-10,10); p.vx = rnd(-15,15); p.vy = rnd(25,60); p.max = 3; p.c = ['#ff5c8a','#ffd23f','#5aa0ff','#5fcf6a','#c277d8'][Math.floor(Math.random()*5)]; }
+    if (kind === 'spark'){ p.vx = rnd(-20,20); p.vy = rnd(-25,5); p.max = 0.9; p.c = '#fff3a0'; }
+    if (kind === 'bub'){ p.vx = rnd(-14,14); p.vy = rnd(-26,-8); p.max = 1.6; p.c = '#d6f0ff'; }
+    if (kind === 'note'){ p.c = '#ffd23f'; p.max = 1.6; }
+    if (kind === 'drop'){ p.vy = 10; p.vx = 0; p.c = '#7fd0ff'; p.max = 1; }
+    if (kind === 'star'){ p.c = '#ffd23f'; p.vx = rnd(-25,25); p.vy = rnd(-35,-10); }
+    if (kind === 'burp'){ p.vx = rnd(6,16); p.vy = rnd(-22,-12); p.max = 1.3; p.c = '#b8f06a'; }
+    if (extra) Object.assign(p, extra);
+    parts.push(p);
+  }
+}
+function updateParts(dt){
+  parts.forEach(p => { p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'conf' || p.k === 'drop') p.vy += 0; else if (p.k !== 'z') p.vy += 18 * dt * (p.k === 'bub' ? -0.5 : 1); });
+  parts = parts.filter(p => p.life < p.max && p.y < H + 10);
+}
+function drawParts(){
+  parts.forEach(p => {
+    const a = clamp(1 - p.life / p.max, 0, 1); if (a < 0.15) return;
+    const glyph = { heart:GLYPH.heart, z:GLYPH.z, conf:GLYPH.conf, spark:GLYPH.spark, bub:GLYPH.bub, note:GLYPH.note, drop:GLYPH.drop, star:GLYPH.star, burp:GLYPH.burp }[p.k];
+    if (glyph) B(p.x, p.y, glyph, { o:p.c });
+  });
+}
+
+/* ============================ UI wiring ============================ */
+const $ = id => document.getElementById(id);
+const METERS = [
+  { k:'hunger', label:'Food',   c:'#ffa94d' }, { k:'happy', label:'Fun', c:'#ff7aa8' }, { k:'energy', label:'Energy', c:'#ffd84a' },
+  { k:'clean',  label:'Clean',  c:'#5cc4ff' }, { k:'health', label:'Health', c:'#ff5a6e' }
+];
+$('meters').innerHTML = METERS.map(m => '<div class="m" id="m_' + m.k + '">' + m.label + '<div class="bar"><i style="background:' + m.c + '"></i></div></div>').join('');
+drawIcon($('aFeed').querySelector('canvas'), 'feed'); drawIcon($('aPlay').querySelector('canvas'), 'play');
+drawIcon($('aClean').querySelector('canvas'), 'clean'); drawIcon($('aLight').querySelector('canvas'), 'light');
+drawIcon($('aMed').querySelector('canvas'), 'med'); drawIcon($('aPet').querySelector('canvas'), 'pet');
+drawIcon($('fMeal').querySelector('canvas'), 'meal'); drawIcon($('fSnack').querySelector('canvas'), 'snack');
+
+let toastMsg = '', toastUntil = 0;
+function say(msg, ms){ toastMsg = msg; toastUntil = Date.now() + (ms || 3500); updateUI(); }
+function statusLine(){
+  if (Date.now() < toastUntil) return toastMsg;
+  const s = S, n = petName();
+  if (game) return 'Drag (or use the arrow keys) to catch fireflies. Golden ones are worth 3. Dodge the falling acorns!';
+  if (s.stage === 'egg'){ const left = s.born + 5*MIN - Date.now(); return 'Something is wiggling inside the swamp egg… it should hatch in about ' + fmtDur(left) + '. You can tap it!'; }
+  const night = isNight(Date.now());
+  switch (moodOf(s)){
+    case 'sleep': return 'Zzz… ' + n + ' is sleeping.' + (isNight(Date.now()) ? " It'll wake up around 7 AM." : '') + ' Tap "Wake up" to wake early.';
+    case 'sick': return n + " doesn't feel well. Give some medicine, then lots of food and cuddles.";
+    case 'hungry': return n + ' is hungry! How about a bowl of bog stew?';
+    case 'dirty': return 'Eww, mud piles everywhere! A mud bath would help. Tap Mud bath.';
+    case 'tired': return n + ' is sleepy. Try turning the lights off.';
+    case 'sad': return n + ' feels a little lonely. Play or cuddle?';
+  }
+  if (night) return "It's getting late. Lights out soon?";
+  const lines = [n + ' is happy to see you!', n + ' is humming a swampy little tune.', 'You and ' + n + ' make a good team.', n + ' wants to catch fireflies.', n + ' is doing a little wiggle in the mud.', n + ' just let out a tiny burp. Hee hee.'];
+  return lines[Math.floor(Date.now() / (20 * 1000)) % lines.length];
+}
+function updateUI(){
+  if (!S) return;
+  const now = Date.now(), age = now - S.born, st = STAGES[stageIndex(S.stage)];
+  $('pname').textContent = S.stage === 'egg' ? 'Swamp egg' : S.name || 'New pal';
+  let stageLbl = st.name;
+  if ((S.stage === 'adult' || S.stage === 'elder') && S.form) stageLbl += ' · ' + ({ classic:'Mossy', sparkle:'Firefly', scruffy:'Muddy' }[S.form] || S.form);
+  $('pstage').textContent = stageLbl;
+  const next = STAGES[stageIndex(S.stage) + 1];
+  const days = Math.floor(age / DAY);
+  $('page').innerHTML = (S.stage === 'egg' ? 'Egg · ' : '') + fmtAge(age) + '<br>' + (next ? next.name + ' in ' + fmtDur(S.born + next.from - now) : 'Wise and wonderful');
+  $('say').textContent = statusLine();
+  for (const m of METERS){ const v = S[m.k]; const el = $('m_' + m.k); el.querySelector('i').style.width = Math.round(v) + '%'; el.classList.toggle('low', v < 25 && S.stage !== 'egg'); }
+  const egg = S.stage === 'egg', slp = S.sleeping;
+  $('aFeed').disabled = egg || slp; $('aPlay').disabled = egg || slp || !!game; $('aClean').disabled = egg;
+  $('aLight').disabled = egg; $('aMed').disabled = egg; $('aPet').disabled = egg || slp;
+  $('lightLbl').textContent = slp ? 'Wake up' : 'Lights off';
+  if (egg || slp) $('feedrow').classList.remove('show');
+  $('bSound').textContent = 'Sound: ' + (settings.mute ? 'off' : 'on');
+  $('hud').style.display = game ? 'flex' : 'none';
+}
+
+/* ---- modals ---- */
+let modalOpen = false, modalQueue = [];
+function showModal(title, bodyHtml, buttons, onShow, opts){
+  if (modalOpen && !(opts && opts.force)){ if (title === 'Welcome back!') modalQueue = modalQueue.filter(q => q[0] !== title); modalQueue.push([title, bodyHtml, buttons, onShow]); return; }
+  modalOpen = true;
+  const m = $('modal');
+  m.innerHTML = '<h2></h2><div class="mbody"></div><div class="mrow"></div>';
+  m.querySelector('h2').textContent = title;
+  m.querySelector('.mbody').innerHTML = bodyHtml;
+  const row = m.querySelector('.mrow');
+  (buttons || []).forEach(b => {
+    const el = document.createElement('button'); el.className = 'chip ' + (b.cls || ''); el.textContent = b.label;
+    el.onclick = () => { sfx.click(); const keep = b.cb && b.cb(m); if (keep !== true) closeModal(); };
+    row.appendChild(el);
+  });
+  $('veil').classList.add('show');
+  if (onShow) onShow(m);
+}
+function closeModal(){
+  modalOpen = false; $('veil').classList.remove('show');
+  if (modalQueue.length){ const q = modalQueue.shift(); setTimeout(() => showModal(q[0], q[1], q[2], q[3]), 150); }
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[ch])); }
+
+let askingName = false;
+function askName(){
+  if (askingName) return; askingName = true;
+  const def = NAMES[Math.floor(Math.random() * NAMES.length)];
+  showModal('It hatched!', '<p>A baby Bogkin squelches out of the swamp egg and looks right at you. What will you name it?</p>' + '<input type="text" id="nameIn" maxlength="14" value="' + def + '" autocomplete="off">', [
+    { label:'Welcome home', cls:'primary', cb: m => { const v = m.querySelector('#nameIn').value.trim().replace(/[<>&"]/g, '') || def; askingName = false; S.name = v.slice(0, 14); S.needsName = false; save(); updateUI(); say('Hi ' + S.name + '! ❤', 5000); sfx.happy(); } }
+  ], m => { const i = m.querySelector('#nameIn'); setTimeout(() => { i.focus(); i.select(); }, 50); });
+}
+
+function handleReport(rep, wasStage){
+  const n = petName(), lines = []; let welcomeHtml = '';
+  if (rep.hatched){ sfx.hatch(); spawn('conf', 0, 0, 40); }
+  else if (rep.stages.length && !rep.off){ sfx.grow(); spawn('star', PET_X, 70, 12); }
+  if (rep.stages.length){
+    const last = rep.stages[rep.stages.length - 1];
+    if (rep.off || true) lines.push(n + ' grew into a ' + STAGES[stageIndex(last)].name + (last === 'adult' && S.form ? ' — a ' + FORM_NAMES[S.form] + '!' : '!'));
+  }
+  if (rep.off && S.stage !== 'egg' && !rep.hatched && rep.gap >= 20 * MIN){
+    lines.unshift('You were away for ' + fmtDur(rep.gap) + '.');
+    if (rep.slept > 60) lines.push(n + ' napped ' + fmtDur(rep.slept * MIN) + ' while you were out.');
+    if (rep.poops) lines.push(n + ' left ' + rep.poops + (rep.poops === 1 ? ' mud pile.' : ' mud piles.'));
+    if (rep.sick) lines.push(n + ' caught a little tummy bug. Medicine will fix it.');
+    if (S.hunger < 30 || S.happy < 30) lines.push(n + " is hungry and a bit lonely, but nothing a good meal and cuddles can't fix.");
+    else lines.push(n + ' did fine on its own.');
+    welcomeHtml = '<ul>' + lines.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul>';
+    if (!S.bdayPending) showModal('Welcome back!', welcomeHtml, [{ label:'Say hi', cls:'primary' }]);
+  } else if (rep.stages.length && !rep.hatched){
+    say(lines[lines.length - 1], 6000);
+  }
+  if (S.needsName && S.stage !== 'egg') askName();
+  if (S.bdayPending){
+    const b = S.bdayPending; S.bdayPending = 0; S.happy = 100; sfx.birthday(); spawn('conf', 0, 0, 60);
+    showModal('Happy ' + ordinal(b) + ' birthday, ' + n + '!', '<p>' + esc(n) + ' is <b>' + b + (b === 1 ? ' year' : ' years') + '</b> old today. Thank you for taking such good care of it all this time.</p><p>A birthday hat for the day, and a full heart of happiness!</p>' + welcomeHtml, [{ label:'Party time!', cls:'primary' }]);
+  }
+}
+
+/* ---- actions ---- */
+let anim = null;      // {k:'eat'|'joy'|'clean'|'med', until:ms, food:'meal'|'snack'}
+function act(fn){ if (!S || modalOpen) return; catchUp(); fn(); save(); updateUI(); }
+function eatAnim(food){ anim = { k:'eat', until:Date.now() + 2200, start:Date.now(), food }; }
+const A = {
+  meal(){
+    if (S.sleeping) return say(petName() + ' is asleep.');
+    if (S.hunger > 92) return say(petName() + " isn't hungry right now.");
+    S.hunger = Math.min(100, S.hunger + 38); S.happy = Math.min(100, S.happy + 3); S.meals++;
+    S.pendingPoops++; if (S.pendingPoops === 1) S.poopIn = rnd(60, 150);
+    eatAnim('meal'); sfx.eat(); say('Slurp slurp! Bog stew!'); setTimeout(() => { if (S && !S.sleeping){ sfx.burp(); spawn('burp', PET_X + 12, 78, 3); say('BUUURP! Excuse me!', 2500); } }, 2300); $('feedrow').classList.remove('show');
+  },
+  snack(){
+    if (S.sleeping) return say(petName() + ' is asleep.');
+    if (S.snackLoad >= 4) return say(petName() + ' is full of snacks. Wait a bit, or try a bowl of stew.');
+    if (S.sick) return say(petName() + " doesn't feel like a snack right now.");
+    S.hunger = Math.min(100, S.hunger + 8); S.happy = Math.min(100, S.happy + 14); S.snackLoad++; S.snacks++;
+    if (S.snacks % 2 === 0){ S.pendingPoops++; if (S.pendingPoops === 1) S.poopIn = rnd(60, 150); }
+    eatAnim('snack'); sfx.eat(); say(['Crunchy bugs! Yum!', 'A tasty mushroom! Yum!', 'Mmm, swampy snack!'][S.snacks % 3]); $('feedrow').classList.remove('show');
+  },
+  clean(){
+    if (S.poops === 0 && S.clean > 90) return say('Already squeaky clean… for a swamp creature.');
+    S.poops = 0; S.clean = 100; S.cleans++; anim = { k:'clean', until:Date.now() + 1500 }; sfx.clean();
+    spawn('bub', PET_X, 96, 14, { vy:-18, c:'#a8825a' }); spawn('bub', 40, 100, 6, { c:'#a8825a' }); spawn('bub', 120, 100, 6, { c:'#a8825a' }); say('Splash! Mud bath time. All scrubbed and happy!');
+  },
+  lights(){
+    if (S.sleeping){
+      if (S.energy < 60 && isNight(Date.now())) S.happy = Math.max(0, S.happy - 4);
+      S.sleeping = false; S.nightAwake = 0; sfx.wake(); say('Good morning! (or whenever you say so)'); return;
+    }
+    if (S.energy >= 50 && !isNight(Date.now())) return say(petName() + " isn't sleepy yet.");
+    S.sleeping = true; sfx.sleep(); say('Lights out. Sweet dreams!');
+  },
+  med(){
+    if (!S.sick) return say(petName() + " isn't sick. Medicine is only for tummy bugs.");
+    S.sick = false; S.neglect = 0; S.health = Math.min(100, S.health + 40); S.happy = Math.max(0, S.happy - 4); S.meds++;
+    anim = { k:'med', until:Date.now() + 1500 }; sfx.heal(); spawn('spark', PET_X, 80, 14); say('Swamp tonic worked! Feeling much better.');
+  },
+  cuddle(){
+    if (S.sleeping) return say(petName() + ' is asleep.');
+    const now = Date.now(), fresh = now - S.lastCuddle > 15000;
+    S.lastCuddle = now; S.cuddles++;
+    S.happy = Math.min(100, S.happy + (fresh ? 6 : 1));
+    anim = { k:'joy', until:now + 1400 }; sfx.cuddle(); spawn('heart', PET_X, 84, fresh ? 6 : 2); say(fresh ? 'Aww! ' + petName() + ' loves cuddles.' : petName() + ' is all cuddled out for a second.');
+  }
+};
+$('aFeed').onclick = () => { sfx.click(); $('feedrow').classList.toggle('show'); };
+$('fMeal').onclick = () => act(A.meal); $('fSnack').onclick = () => act(A.snack);
+$('aClean').onclick = () => act(A.clean); $('aLight').onclick = () => act(A.lights);
+$('aMed').onclick = () => act(A.med); $('aPet').onclick = () => act(A.cuddle);
+$('aPlay').onclick = () => { if (!S || modalOpen) return; catchUp();
+  if (S.sleeping) return say(petName() + ' is asleep.');
+  if (S.sick) return say(petName() + ' is too sick to play. Try medicine first.');
+  if (S.energy < 15) return say(petName() + ' is too tired to play.');
+  $('feedrow').classList.remove('show'); startGame(); };
+$('bSound').onclick = () => { settings.mute = !settings.mute; saveSettings(); if (!settings.mute) sfx.click(); updateUI(); };
+
+/* ---- mini-game: Berry Catch ---- */
+let game = null;
+function startGame(){
+  game = { t:0, dur:20, x:PET_X, tx:PET_X, items:[], score:0, nextSpawn:0.4, shake:0, keys:{} };
+  sfx.coin(); updateUI();
+}
+function updateGame(dt){
+  const G = game; G.t += dt; G.nextSpawn -= dt;
+  const sp = 140 * dt, z = SZ[S.stage];
+  if (G.keys.l) G.tx -= sp * 1.2; if (G.keys.r) G.tx += sp * 1.2;
+  G.tx = clamp(G.tx, 14, 146);
+  const d = G.tx - G.x; G.x += Math.sign(d) * Math.min(Math.abs(d), sp);
+  if (G.nextSpawn <= 0){
+    const r = Math.random(); G.nextSpawn = rnd(0.35, 0.7) - Math.min(0.15, G.t * 0.01);
+    G.items.push({ x:rnd(12, 148), y:-4, v:rnd(34, 52) + G.t * 1.2, kind: r < 0.14 ? 'star' : r < 0.3 ? 'rock' : 'berry' });
+  }
+  G.items.forEach(it => { it.y += it.v * dt; });
+  const petTop = FLOOR - z.ry * 2 - 4;
+  G.items = G.items.filter(it => {
+    if (it.y > petTop && it.y < FLOOR && Math.abs(it.x - G.x) < z.rx + 3){
+      if (it.kind === 'berry'){ G.score += 1; sfx.coin(); spawn('spark', it.x, it.y, 3); }
+      else if (it.kind === 'star'){ G.score += 3; sfx.happy(); spawn('star', it.x, it.y, 6); }
+      else { G.score = Math.max(0, G.score - 1); G.shake = 0.4; sfx.bad(); spawn('drop', G.x, petTop, 2); }
+      return false;
+    }
+    return it.y < H + 4;
+  });
+  G.shake = Math.max(0, G.shake - dt);
+  $('hudS').textContent = 'Fireflies: ' + G.score; $('hudT').textContent = Math.max(0, Math.ceil(G.dur - G.t)) + 's';
+  if (G.t >= G.dur) endGame();
+}
+function endGame(){
+  const sc = game.score; game = null; $('hud').style.display = 'none';
+  catchUp();
+  S.plays++; if (sc > S.best) S.best = sc;
+  S.happy = Math.min(100, S.happy + Math.min(45, 8 + sc * 3)); S.energy = Math.max(5, S.energy - 12); S.hunger = Math.max(0, S.hunger - 6);
+  anim = { k:'joy', until:Date.now() + 2000 }; spawn('heart', PET_X, 80, 8); save(); updateUI();
+  const n = petName();
+  showModal(sc >= 15 ? 'Amazing catch!' : sc >= 7 ? 'Nice catching!' : 'Good try!', '<p>' + esc(n) + ' caught <b>' + sc + '</b> fireflies and had a great time.</p><p>Best score: ' + S.best + '</p>', [{ label:'Done', cls:'primary' }]);
+  sfx.happy();
+}
+function drawGameItems(){
+  game.items.forEach(it => {
+    if (it.kind === 'berry'){ const gl = Math.floor(game.t*6 + it.x)%2; E(it.x, it.y, 4, 4, gl ? 'rgba(230,255,140,0.35)' : 'rgba(230,255,140,0.2)'); E(it.x, it.y + 1, 2, 2, '#eaff8a'); R(it.x - 3, it.y - 2, 2, 2, '#cfe8ff'); R(it.x + 2, it.y - 2, 2, 2, '#cfe8ff'); R(it.x - 1, it.y - 2, 2, 2, '#3a3a2a'); }
+    else if (it.kind === 'star'){ B(it.x - 2, it.y - 2, GLYPH.star, { o: Math.floor(game.t*8)%2 ? '#ffd23f' : '#fff08a' }); }
+    else { E(it.x, it.y + 1, 3, 3, '#5a3a1e'); E(it.x, it.y + 1, 2, 2, '#9a6a38'); R(it.x - 3, it.y - 3, 7, 2, '#6a4526'); R(it.x, it.y - 5, 1, 2, '#6a4526'); }
+  });
+}
+function setKey(e, down){
+  if (!game) return;
+  const k = e.key; if (k === 'ArrowLeft' || k === 'a' || k === 'A') game.keys.l = down; if (k === 'ArrowRight' || k === 'd' || k === 'D') game.keys.r = down;
+  if (['ArrowLeft','ArrowRight'].includes(k)) e.preventDefault();
+}
+window.addEventListener('keydown', e => setKey(e, true)); window.addEventListener('keyup', e => setKey(e, false));
+
+/* ---- tapping the screen ---- */
+let eggWiggleUntil = 0;
+function logical(e){ const r = view.getBoundingClientRect(); return { x:(e.clientX - r.left) / r.width * W, y:(e.clientY - r.top) / r.height * H }; }
+function onPointer(e){
+  if (!S || modalOpen) return;
+  const p = logical(e);
+  if (game){ game.tx = p.x; return; }
+  if (S.stage === 'egg'){
+    if (Math.abs(p.x - PET_X) < 22 && p.y > 50){ eggWiggleUntil = Date.now() + 700; sfx.tap(); S.eggTaps++; say('Tap tap… it wiggles back!', 2000); }
+    return;
+  }
+  const spots = [[30,108],[128,108],[22,98],[136,97]];
+  for (let i = 0; i < S.poops; i++){
+    if (Math.hypot(p.x - spots[i][0], p.y - spots[i][1]) < 9){ act(() => { S.poops--; S.clean = Math.min(100, S.clean + 12); sfx.clean(); spawn('bub', spots[i][0], spots[i][1], 6); say('Scooped!'); }); return; }
+  }
+  const z = SZ[S.stage];
+  if (Math.abs(p.x - PET_X) < z.rx + 6 && p.y > FLOOR - z.ry * 2 - 12 && p.y < FLOOR + 6){
+    if (S.sleeping) say(petName() + ' mumbles in its sleep…'); else act(A.cuddle);
+  }
+}
+view.addEventListener('pointerdown', e => { onPointer(e); });
+view.addEventListener('pointermove', e => { if (game && e.buttons) game.tx = logical(e).x; });
+view.addEventListener('touchmove', e => e.preventDefault(), { passive:false });
+
+/* ---- menu / backup / reset ---- */
+function fallbackCopy(ta){ ta.focus(); ta.select(); try { return document.execCommand('copy'); } catch(e){ return false; } }
+function openExport(){
+  const code = exportCode();
+  showModal('Back up your pet', '<p>This code <b>is your pet</b>. Copy it somewhere safe (notes app, email to yourself) or download it as a file. You can paste it back in on any device to bring your pet along.</p><textarea id="codeBox" readonly></textarea><div class="err" id="exMsg"></div>', [
+    { label:'Copy code', cls:'primary', cb: m => { const ta = m.querySelector('#codeBox'); const done = ok => { m.querySelector('#exMsg').style.color = ok ? '#2a7a4a' : ''; m.querySelector('#exMsg').textContent = ok ? 'Copied!' : 'Could not copy automatically. Select the text and copy it by hand.'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => done(true), () => done(fallbackCopy(ta))); else done(fallbackCopy(ta)); return true; } },
+    { label:'Download file', cb: () => { const blob = new Blob([code], { type:'text/plain' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        const d = new Date(); a.download = 'bogkin-save-' + d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + '.txt'; document.body.appendChild(a); a.click(); a.remove(); return true; } },
+    { label:'Close' }
+  ], m => { m.querySelector('#codeBox').value = code; });
+}
+function openImport(){
+  showModal('Restore a saved pet', '<p>Paste your save code (or pick your downloaded file). <b>This replaces the pet you have now.</b></p><textarea id="impBox" placeholder="PUDDLE1...."></textarea><p><input type="file" id="impFile" accept=".txt,text/plain"></p><div class="err" id="impErr"></div>', [
+    { label:'Restore pet', cls:'primary', cb: m => {
+        try { const pet = parseCode(m.querySelector('#impBox').value); S = pet; REP = null; save(); parts = []; anim = null; game = null; catchUp(); updateUI(); say('Welcome back, ' + petName() + '!', 5000); sfx.happy(); return false; }
+        catch(e){ m.querySelector('#impErr').textContent = e.message; return true; } } },
+    { label:'Cancel' }
+  ], m => { m.querySelector('#impFile').onchange = ev => { const f = ev.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { m.querySelector('#impBox').value = String(rd.result).trim(); }; rd.readAsText(f); }; });
+}
+function openReset(){
+  showModal('Start a new egg?', '<p>' + esc(petName()) + ' will be gone for good unless you have a backup code. Do you want to back up first?</p>', [
+    { label:'Back up first', cb: () => { setTimeout(openExport, 200); } },
+    { label:'Yes, new egg', cls:'danger', cb: () => { S = newPet(Date.now()); parts = []; anim = null; game = null; save(); updateUI(); say('A new egg appears!', 5000); sfx.tap(); } },
+    { label:'Keep my pet', cls:'primary' }
+  ]);
+}
+function openAbout(){
+  const q = S.careN > 0 ? Math.round(S.careSum / S.careN * 100) : 0;
+  showModal('How Bogkin works', '<ul><li><b>Real time:</b> your pet ages in real time, even when the page is closed. Egg → Baby (5 min) → Child (day 1) → Teen (day 5) → Adult (day 30) → Elder (6 months).</li><li><b>Care counts:</b> how well you look after it through its young days decides which grown-up Bogkin it turns into (Mossy, Firefly or Muddy). Right now: ' + q + '% care.</li><li><b>Away is okay:</b> while you are gone it gets hungry, messy and a bit sad, but slower than usual and it never gets worse than "needs a hug". It cannot die or run away.</li><li><b>Night:</b> it sleeps from 9 PM to 7 AM your local time.</li><li><b>Birthday:</b> every year on its birthday there is a party.</li><li><b>Saved only on this device</b> and this browser. Use Back up to carry it over.</li></ul><p>Colour: ' + COLORS[S.color].n + ' · Meals ' + S.meals + ' · Snacks ' + S.snacks + ' · Cuddles ' + S.cuddles + ' · Games ' + S.plays + '</p>', [{ label:'Got it', cls:'primary' }]);
+}
+$('bMenu').onclick = () => {
+  if (modalOpen) return; sfx.click();
+  showModal('Menu', '<p>' + (S.stage === 'egg' ? 'Your egg is warm and wiggly.' : esc(S.name) + ' is ' + fmtAge(Date.now() - S.born).replace(' old','') + ' old.') + '</p>', [
+    { label:'How it works', cb: () => { setTimeout(openAbout, 200); } },
+    { label:'Back up (export)', cb: () => { setTimeout(openExport, 200); } },
+    { label:'Restore (import)', cb: () => { setTimeout(openImport, 200); } },
+    { label:'New egg…', cls:'danger', cb: () => { setTimeout(openReset, 200); } },
+    { label:'Close', cls:'primary' }
+  ]);
+};
+
+/* ============================ render loop ============================ */
+let lastFrame = performance.now();
+function resize(){
+  const avail = Math.min(document.querySelector('.screen').parentElement.clientWidth - 8, 480);
+  const dpr = window.devicePixelRatio || 1;
+  const k = Math.max(1, Math.floor(avail * dpr / W));
+  view.width = W * k; view.height = H * k; view.style.width = (W * k / dpr) + 'px'; view.style.height = (H * k / dpr) + 'px';
+}
+window.addEventListener('resize', resize);
+let lastSpark = 0;
+function frame(ts){
+  const dt = Math.min(0.1, (ts - lastFrame) / 1000); lastFrame = ts;
+  const t = ts / 1000, nowMs = Date.now();
+  if (S){
+    const hour = new Date().getHours();
+    const dark = S.sleeping;
+    if (game) updateGame(dt);
+    drawScene(t, hour, dark);
+    if (S.stage !== 'egg') drawPoops(t, S.poops);
+    const mood = moodOf(S);
+    if (anim && nowMs > anim.until) anim = null;
+    const P = { stage:S.stage, form:S.form, color:S.color, sleeping:S.sleeping, sick:S.sick, mood, blink: (t % 4.2) < 0.14,
+      eggProg: S.stage === 'egg' ? clamp((nowMs - S.born) / (5*MIN), 0, 1) : 0, eggWiggle: nowMs < eggWiggleUntil,
+      mud: (S.poops >= 1 || S.clean < 35) && S.stage !== 'egg', bdayHat: S.bday > 0 && (nowMs - S.born) % (365*DAY) < DAY && (nowMs - S.born) >= 365*DAY, joy:false, eat:false, oy:0, ox:0, wave: mood === 'happy' && !S.sleeping };
+    if (anim){
+      if (anim.k === 'joy'){ P.joy = true; P.oy = -Math.abs(Math.sin(t * 9)) * 7; P.wave = true; }
+      if (anim.k === 'eat'){ P.eat = true; }
+      if (anim.k === 'clean'){ P.ox = Math.sin(t * 26) * 1.5; P.joy = true; P.mud = (nowMs - (anim.until - 1500)) < 700; }
+      if (anim.k === 'med'){ P.joy = true; }
+    }
+    if (game){ P.ox = game.x - PET_X + (game.shake > 0 ? Math.sin(t*40)*2 : 0); P.joy = game.shake <= 0 && game.score > 0 && Math.floor(t*2)%3 === 0; P.mood = 'ok'; }
+    if (S.sleeping && Math.random() < dt / 1.3) spawn('z', PET_X + 18, 70);
+    if ((S.sleeping || hour >= 20 || hour < 6) && Math.random() < dt / 0.5) spawn('spark', rnd(6, 154), rnd(20, 90), 1, { vy: rnd(-4, 2), vx: rnd(-5, 5), max: 2.2, c: Math.random() < 0.5 ? '#f4ff9a' : '#d8ff70' });
+    if (P.mood === 'happy' && !S.sleeping && Math.random() < dt / 3) spawn('note', PET_X + 20, 70);
+    if (S.sick && Math.random() < dt / 1.5) spawn('drop', PET_X + 14, 66);
+    if (S.form === 'sparkle' && S.stage !== 'teen' && !S.sleeping && Math.random() < dt / 0.6) spawn('spark', PET_X + rnd(-28, 28), rnd(60, 100), 1, { vy:-5, vx:0 });
+    if (P.bdayHat && Math.random() < dt / 0.4) spawn('conf', 0, 0, 1);
+    const info = drawPet(PET_X, FLOOR, t, P);
+    if (anim && anim.k === 'eat'){
+      const prog = clamp((nowMs - anim.start) / 2200, 0, 1), fx = PET_X + 30 - prog * 20, fy = FLOOR - 12 - (1 - prog) * 0;
+      const sz = Math.max(2, Math.round(5 * (1 - prog * 0.8)));
+      if (anim.food === 'meal'){ E(fx + 4, FLOOR - 1, 9, 3, '#5a3a1e'); E(fx + 4, FLOOR - 3, 8, 3, '#a86a3a'); E(fx + 4, FLOOR - 5, Math.round(7 * (1 - prog * 0.7)), 2, '#7fae3c'); }
+      else { E(fx + 4, fy + 6, sz + 1, sz, '#e8c890'); E(fx + 4, fy + 4, sz + 1, Math.max(1, sz - 1), '#d8503a'); }
+    }
+    if (game) drawGameItems();
+    if (S.sleeping || dark){ g.fillStyle = S.sleeping ? 'rgba(8,22,34,0.5)' : 'rgba(8,22,34,0)'; g.fillRect(0, 0, W, H); }
+    updateParts(dt); drawParts();
+    if (S.sleeping) B(110, 18, ['..oo..', '.o..o.', 'o....o', 'o....o'].slice(0,0), {});
+    vctx.imageSmoothingEnabled = false; vctx.drawImage(off, 0, 0, view.width, view.height);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ============================ boot & timers ============================ */
+function tick(){ if (!S) return; if (!modalOpen || true) catchUp(); updateUI(); }
+function boot(){
+  resize();
+  S = load();
+  if (S){ catchUp(); }
+  else { S = newPet(Date.now()); }
+  save(); updateUI();
+  if (!S.name && S.stage !== 'egg' && S.needsName) askName();
+  setInterval(tick, 1000);
+  setInterval(save, 10000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tick(); else { catchUp(); save(); } });
+  window.addEventListener('pagehide', () => { catchUp(); save(); });
+  requestAnimationFrame(frame);
+}
+
+/* ============================ debug (only with ?debug=1) ============================ */
+if (DEBUG){
+  $('dbg').style.display = 'block';
+  const skip = ms => { if (!S) return; S.born -= ms; S.lastSave -= ms; catchUp(); save(); updateUI(); };
+  const defs = [['+10 min',10*MIN],['+1 hour',HOUR],['+6 hours',6*HOUR],['+1 day',DAY],['+3 days',3*DAY],['+7 days',7*DAY],['+30 days',30*DAY],['+90 days',90*DAY],['+1 year',365*DAY]];
+  $('dbgBtns').innerHTML = defs.map((d,i) => '<button data-i="' + i + '">' + d[0] + '</button>').join('') + '<button id="dbgFill">Fill meters</button><button id="dbgHatch">Hatch now</button><button id="dbgSick">Make sick</button><button id="dbgHungry">Make hungry</button>';
+  $('dbgBtns').onclick = e => { const i = e.target.dataset && e.target.dataset.i; if (i !== undefined) skip(defs[i][1]); };
+  $('dbgFill').onclick = () => { ['hunger','happy','energy','clean','health'].forEach(k => S[k] = 100); S.sick = false; S.poops = 0; save(); updateUI(); };
+  $('dbgHatch').onclick = () => { if (S.stage === 'egg') skip(5*MIN + 1000); };
+  $('dbgSick').onclick = () => { S.sick = true; save(); updateUI(); };
+  $('dbgHungry').onclick = () => { S.hunger = 10; save(); updateUI(); };
+  window.__pet = { get state(){ return S; }, doAction(n){ catchUp(); A[n](); save(); updateUI(); }, skip, A, act, save, catchUp, exportCode, parseCode, openExport, openImport, closeModal, setName(n){ S.name = n; S.needsName = false; save(); updateUI(); }, tick, get game(){ return game; }, startGame, endGame, spawn };
+}
+boot();
+})();
+</script>
+</body>
+</html>
